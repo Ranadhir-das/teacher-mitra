@@ -187,6 +187,15 @@ class PartnerWorkflowTests(TestCase):
         services.update_partner(self.admin, partner.pk, {"status": "ACTIVE", "business_name": "Updated business"})
         self.assertFalse(User.objects.get(pk=partner.user_id).is_active)
 
+    def test_account_access_locks_partner_then_updates_linked_user(self):
+        partner = self.register()
+        self.approve(partner)
+        result = services.account_access(self.admin, partner.pk, False)
+        self.assertEqual(result.pk, partner.pk)
+        self.assertFalse(User.objects.get(pk=partner.user_id).is_active)
+        services.account_access(self.admin, partner.pk, True)
+        self.assertTrue(User.objects.get(pk=partner.user_id).is_active)
+
     def test_api_login_follows_approval(self):
         from django.core.cache import cache
         cache.clear()

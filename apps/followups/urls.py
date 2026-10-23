@@ -23,6 +23,11 @@ urlpatterns = [
         name="complete",
     ),
     path(
+        "<int:pk>/edit/",
+        views.followup_edit,
+        name="edit",
+    ),
+    path(
         "<int:pk>/cancel/",
         views.followup_cancel,
         name="cancel",

@@ -2,6 +2,7 @@ from datetime import timedelta
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework.test import APIClient
 from apps.accounts.models import User, Team
 from apps.partners import services as partners
 from apps.leads import services
@@ -73,6 +74,8 @@ class PartnerToCounsellorTests(TestCase):
         titles = [item.title for item in response.context["activity"]]
         for title in ("Status changed", "Lead assigned", "Note added", "Follow-up scheduled", "Follow-up completed"):
             self.assertIn(title, titles)
+        completed_followup = next(item for item in response.context["activity"] if item.title == "Follow-up completed")
+        self.assertIn("Documents received", completed_followup.description)
         self.as_user(self.partner.user)
         response = self.client.get(reverse("partner-portal:detail", args=[lead.pk]))
         self.assertContains(response, "Admission confirmed")
@@ -83,9 +86,18 @@ class PartnerToCounsellorTests(TestCase):
     def test_cross_team_review_does_not_allow_mutations_or_followup_access(self):
         lead = self.submitted()
         services.assign_lead(self.admin, lead.pk, self.counsellor, self.team)
-        from apps.followups.services import create_followup
+        from apps.followups.services import complete_followup, create_followup
         followup = create_followup(lead=lead, assigned_to=self.counsellor, created_by=self.counsellor,
-            followup_type="CALL", scheduled_at=timezone.now() + timedelta(days=1))
+            followup_type="CALL", scheduled_at=timezone.now() + timedelta(days=1), notes="Private counselling notes")
+        complete_followup(followup=followup, actor=self.counsellor,
+            outcome="Private counselling outcome", notes="Private counselling notes")
+        self.as_user(self.counsellor)
+        authorized_detail = self.client.get(reverse("leads:detail", args=[lead.pk]))
+        self.assertContains(authorized_detail, "Private counselling notes")
+        self.assertContains(authorized_detail, "Private counselling outcome")
+        self.as_user(self.leader)
+        leader_detail = self.client.get(reverse("leads:detail", args=[lead.pk]))
+        self.assertContains(leader_detail, "Private counselling outcome")
         for actor in (self.other, self.other_leader):
             self.as_user(actor)
             self.assertNotContains(self.client.get(reverse("followups:list")), lead.full_name)
@@ -94,6 +106,15 @@ class PartnerToCounsellorTests(TestCase):
             self.assertEqual(self.client.get(reverse("followups:create", args=[lead.pk])).status_code, 404)
             self.assertEqual(self.action(lead, "note", {"note": "Unauthorized"}).status_code, 404)
         self.as_user(self.other_leader)
+        detail = self.client.get(reverse("leads:detail", args=[lead.pk]))
+        self.assertEqual(detail.status_code, 200)
+        self.assertNotContains(detail, "Private counselling notes")
+        self.assertNotContains(detail, "Private counselling outcome")
+        self.assertFalse(any(item.kind == "FOLLOWUP" for item in detail.context["activity"]))
+        api = APIClient()
+        api.force_authenticate(user=self.other_leader)
+        self.assertEqual(api.get(f"/api/v1/followups/{followup.pk}/").status_code, 404)
+        self.assertEqual(api.get("/api/v1/followups/").data["count"], 0)
         self.assertEqual(self.action(lead, "assign", {"assigned_counsellor": self.other.pk, "assigned_team": self.other_team.pk}).status_code, 404)
         self.as_user(self.counsellor)
         date = timezone.localtime(timezone.now() + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
@@ -106,6 +127,50 @@ class PartnerToCounsellorTests(TestCase):
         # Reassignment revokes the previous counsellor's follow-up access too.
         services.assign_lead(self.admin, lead.pk, self.other, self.other_team)
         self.assertEqual(self.client.post(reverse("followups:complete", args=[followup.pk]), {}).status_code, 404)
+
+    def test_lead_list_next_action_uses_canonical_followup_visibility(self):
+        lead = self.submitted()
+        services.assign_lead(self.admin, lead.pk, self.counsellor, self.team)
+        from apps.followups.services import create_followup
+
+        overdue_at = timezone.now() - timedelta(hours=1)
+        next_at = timezone.now() + timedelta(days=1)
+        FollowUp.objects.create(
+            lead=lead,
+            assigned_to=self.counsellor,
+            created_by=self.admin,
+            followup_type=FollowUp.Type.CALL,
+            scheduled_at=overdue_at,
+        )
+        create_followup(
+            lead=lead,
+            assigned_to=self.counsellor,
+            created_by=self.admin,
+            followup_type=FollowUp.Type.MEETING,
+            scheduled_at=next_at,
+        )
+
+        for actor in (self.counsellor, self.leader, self.admin):
+            with self.subTest(actor=actor.role):
+                self.as_user(actor)
+                response = self.client.get(reverse("leads:list"))
+                self.assertEqual(response.status_code, 200)
+                listed_lead = next(row for row in response.context["page_obj"] if row.pk == lead.pk)
+                self.assertEqual(listed_lead.overdue_followup_at, overdue_at)
+                self.assertEqual(listed_lead.next_followup_at, next_at)
+
+        # Partner submissions are readable by team leaders outside their team,
+        # but their private follow-up schedule is not in that leader's scope.
+        self.as_user(self.other_leader)
+        response = self.client.get(reverse("leads:list"))
+        self.assertEqual(response.status_code, 200)
+        listed_lead = next(row for row in response.context["page_obj"] if row.pk == lead.pk)
+        self.assertIsNone(listed_lead.overdue_followup_at)
+        self.assertIsNone(listed_lead.next_followup_at)
+
+        self.as_user(self.other)
+        response = self.client.get(reverse("leads:list"))
+        self.assertNotContains(response, lead.full_name)
 
     def test_partner_cannot_override_submission_ownership(self):
         self.as_user(self.partner.user)

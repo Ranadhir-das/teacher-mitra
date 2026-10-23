@@ -7,8 +7,10 @@
 5. Counsellors use Change status, Add note and Schedule Follow-up on the existing detail page. Status transitions retain the existing workflow. Follow-up lists and actions follow current lead access; reassignment revokes the previous counsellor's access.
 6. The timeline includes submission/status history, assignments, notes, follow-up creation and its current completion/cancellation/missed event. Partner logs remain limited to safe submission/status history.
 
-No new models, migrations or separate review entity were introduced. Review is recorded through notes and assignment reasons, not a mandatory approval state for leads. Partner account approval remains separate.
+Review is recorded through notes and assignment reasons, not a mandatory approval state for leads. Partner account approval remains separate.
 
 Follow-up service callers must pass `actor` when completing, cancelling or marking a follow-up missed. These operations recheck permissions and lock the lead and follow-up; archived leads are read-only.
 
-The existing FollowUp model holds current state, not a full immutable event ledger of every intermediate edit or missed/rescheduled state. A scheduled entry remains visible after completion; reconstructing older overwritten follow-up states is outside this change.
+Follow-ups retain their current state and append lifecycle events (scheduled, rescheduled, details updated, completed, missed, and cancelled) with the acting user and prior/current schedule. History is append-only through the supported application services and Django admin workflows; privileged direct ORM writes can bypass that guarantee, and immutability is not database-enforced. The lead detail timeline includes these events, as well as application and admission history. Historical follow-ups created before this event ledger was introduced are displayed using their current stored state; past intermediate edits cannot be reconstructed. Scheduled and missed follow-ups can be edited from the lead detail page, and an edit preserves MISSED status. Overdue follow-ups are surfaced in lead lists and detail pages and cannot be marked missed before their scheduled time.
+
+Create and update services lock the parent lead before checking for duplicate scheduled follow-ups. PostgreSQL serializes those checks for the same lead; SQLite does not enforce `select_for_update()`, so SQLite tests do not verify concurrent duplicate prevention. Verify that behavior against a dedicated disposable PostgreSQL test database before production rollout.

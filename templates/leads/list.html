@@ -61,6 +61,7 @@
 <th>Counsellor</th>
 <th>Source</th>
 <th>Partner</th>
+<th>Next action</th>
 <th>Created</th>
 <th>Actions</th>
 </tr>
@@ -78,13 +79,14 @@
 <td>{{ lead.assigned_counsellor.name|default:'Unassigned' }}</td>
 <td>{{ lead.get_lead_source_display }}</td>
 <td>{{ lead.partner.business_name|default:'None' }}</td>
+<td class="text-nowrap">{% if lead.overdue_followup_at %}<span class="text-danger">Overdue · {{ lead.overdue_followup_at|date:'d M, H:i' }}</span>{% elif lead.next_followup_at %}{{ lead.next_followup_at|date:'d M, H:i' }}{% else %}<span class="text-secondary">Not scheduled</span>{% endif %}</td>
 <td class="text-nowrap">{{ lead.created_at|date:'d M Y' }}</td>
 <td>
 <div class="lead-actions">
 <a href="{% url 'leads:detail' lead.pk %}">View</a>{% if lead.is_active %}<a href="{% url 'leads:edit' lead.pk %}">Edit</a>{% if can_assign %}<a href="{% url 'leads:action' lead.pk 'assign' %}">Assign</a>{% endif %}<a href="{% url 'leads:action' lead.pk 'status' %}">Status</a>{% endif %}</div>
 </td>
 </tr>{% empty %}<tr>
-<td colspan="11">
+<td colspan="12">
 <div class="empty-state">
 <h3>No matching {% if students %}students{% else %}leads{% endif %} yet</h3>
 <p>Try different filters{% if can_create %}, or add your first lead{% endif %}.</p>

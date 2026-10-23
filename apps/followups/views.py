@@ -10,13 +10,14 @@ from apps.leads.models import Lead
 from apps.accounts.models import User
 from django.utils import timezone
 
-from .forms import FollowUpCompleteForm, FollowUpForm
+from .forms import FollowUpCompleteForm, FollowUpForm, FollowUpRescheduleForm
 from .models import FollowUp
 from .permissions import FollowUpPermission, visible_followups, assignee_choices
 from .services import (
     cancel_followup,
     complete_followup,
     create_followup,
+    update_followup,
 )
 
 
@@ -82,6 +83,7 @@ def followup_complete(request, pk):
         pk=pk,
     )
 
+
     permission = FollowUpPermission()
 
     if not permission.has_object_permission(
@@ -124,6 +126,44 @@ def followup_complete(request, pk):
             "followup": followup,
         },
     )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def followup_edit(request, pk):
+    _check_permission(request)
+    followup = get_object_or_404(
+        visible_followups(request.user).select_related("lead", "assigned_to", "created_by"),
+        pk=pk,
+    )
+    permission = FollowUpPermission()
+    if not permission.has_object_permission(request, None, followup):
+        raise PermissionDenied
+    if followup.status not in {FollowUp.Status.SCHEDULED, FollowUp.Status.MISSED}:
+        raise PermissionDenied("Only scheduled or missed follow-ups can be edited.")
+
+    form = FollowUpRescheduleForm(request.POST or None, instance=followup)
+    if request.method == "POST" and form.is_valid():
+        try:
+            updated = update_followup(
+                followup=followup,
+                actor=request.user,
+                scheduled_at=form.cleaned_data["scheduled_at"],
+                followup_type=form.cleaned_data["followup_type"],
+                notes=form.cleaned_data["notes"],
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, "Follow-up updated successfully.")
+            return redirect("leads:detail", pk=updated.lead_id)
+
+    return render(request, "followups/form.html", {
+        "form": form,
+        "lead": followup.lead,
+        "followup": followup,
+        "editing": True,
+    })
 
 
 @login_required

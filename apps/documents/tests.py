@@ -12,7 +12,7 @@ from django.urls import reverse
 from apps.leads.models import Lead
 from .models import Document, DocumentHistory
 from .services import create_document, update_document, visible_documents
-from .test_support import WorkflowTestCase, image_upload
+from .test_support import WorkflowTestCase, WorkflowTransactionTestCase, image_upload
 
 
 class DocumentTests(WorkflowTestCase):
@@ -161,20 +161,6 @@ class DocumentTests(WorkflowTestCase):
         with self.assertRaises(ValidationError):
             create_document(self.admin, self.application.pk, document_type="OTHER", title="No")
 
-    def test_authorized_view_download_headers_and_missing_files(self):
-        document = self.create(image_upload())
-        self.client.force_login(self.counsellor)
-        for action, disposition in (("view", "inline"), ("download", "attachment")):
-            response = self.client.get(reverse("documents:" + action, args=[document.pk]))
-            self.assertEqual(response.status_code, 200)
-            self.assertTrue(response["Content-Disposition"].startswith(disposition))
-            self.assertEqual(response["Cache-Control"], "private, no-store")
-            self.assertEqual(response["X-Content-Type-Options"], "nosniff")
-            self.assertTrue(b"".join(response.streaming_content).startswith(b"\x89PNG"))
-            response.close()
-        document.file.storage.delete(document.file.name)
-        self.assertEqual(self.client.get(reverse("documents:download", args=[document.pk])).status_code, 404)
-
     def test_other_user_cannot_access_any_document_route(self):
         document = self.create(image_upload())
         self.client.force_login(self.other)
@@ -235,3 +221,19 @@ class DocumentTests(WorkflowTestCase):
             Document.objects.filter(pk=document.pk).update(status="INVALID")
         with self.assertRaises(ProtectedError):
             document.delete()
+
+
+class DocumentStreamingTests(WorkflowTransactionTestCase):
+    def test_authorized_view_download_headers_and_missing_files(self):
+        document = create_document(self.counsellor, self.application.pk, document_type="PHOTO", title="Identity photo", upload=image_upload())
+        self.client.force_login(self.counsellor)
+        for action, disposition in (("view", "inline"), ("download", "attachment")):
+            response = self.client.get(reverse("documents:" + action, args=[document.pk]))
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response["Content-Disposition"].startswith(disposition))
+            self.assertEqual(response["Cache-Control"], "private, no-store")
+            self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+            self.assertTrue(b"".join(response.streaming_content).startswith(b"\x89PNG"))
+            response.close()
+        document.file.storage.delete(document.file.name)
+        self.assertEqual(self.client.get(reverse("documents:download", args=[document.pk])).status_code, 404)

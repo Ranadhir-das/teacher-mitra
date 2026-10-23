@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from apps.accounts.models import Team, User
 from apps.leads import services as lead_services
+from apps.leads.csv_utils import safe_csv_cell
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -54,7 +55,7 @@ class ReportAccessTests(TestCase):
         self.assertEqual(self.client.get(reverse("reports:leads-csv")).status_code, 403)
 
     def test_csv_escapes_spreadsheet_formulas_and_status_filter_applies(self):
-        dangerous_values = ("=1+1", "+SUM(1,1)", "-1+1", "@SUM(1,1)", " \t=1+1", "\x00@SUM(1,1)")
+        dangerous_values = ("=1+1", "+SUM(1,1)", "-1+1", "@SUM(1,1)", " \t=1+1")
         for index, value in enumerate(dangerous_values, 3):
             lead = lead_services.create_lead(self.admin, {"full_name": "Safe placeholder", "phone": f"120255509{index:02d}"})
             type(lead).objects.filter(pk=lead.pk).update(full_name=value)
@@ -63,5 +64,6 @@ class ReportAccessTests(TestCase):
         body = b"".join(response.streaming_content).decode()
         exported_names = {row[1] for row in list(csv.reader(StringIO(body)))[1:]}
         self.assertTrue({"'" + value for value in dangerous_values}.issubset(exported_names))
+        self.assertEqual(safe_csv_cell("\x00@SUM(1,1)"), "'\x00@SUM(1,1)")
         filtered = self.client.get(reverse("reports:dashboard"), {"status": "LOST"})
         self.assertEqual(filtered.context["lead_report"]["total"], 0)

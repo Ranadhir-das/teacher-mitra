@@ -1,5 +1,5 @@
 import tempfile
-from django.test import TestCase, override_settings, Client
+from django.test import TransactionTestCase, override_settings, Client
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
@@ -13,7 +13,7 @@ PASSWORD = "Cedar-River-Partner-97!"
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
-class OnboardingTests(TestCase):
+class OnboardingTests(TransactionTestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -124,6 +124,10 @@ class OnboardingTests(TestCase):
         self.assertEqual(response["Cache-Control"], "private, no-store")
         self.assertIn("attachment", response["Content-Disposition"])
         response.close()
+        # Streaming response cleanup fires request_finished and closes the
+        # CONN_MAX_AGE=0 connection. TransactionTestCase allows the next ORM
+        # operation to establish a fresh connection safely.
+        self.assertTrue(Document.objects.filter(pk=doc.pk).exists())
         other = services.register_partner({"business_name": "Other", "contact_person": "Other", "email": "otheronboard@example.com", "phone": "9876543218"}, PASSWORD)
         self.api.force_authenticate(other.user)
         self.assertEqual(self.api.get(url).status_code, 404)
@@ -133,6 +137,7 @@ class OnboardingTests(TestCase):
         response = self.api.get(reverse("partner-document-review-api", args=[doc.pk]))
         self.assertEqual(response.status_code, 200)
         response.close()
+        self.assertTrue(Document.objects.filter(pk=doc.pk).exists())
 
     def test_admin_api_no_status_shortcuts_and_csrf(self):
         self.api.force_authenticate(self.admin)

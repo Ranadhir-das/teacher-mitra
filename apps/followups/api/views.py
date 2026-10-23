@@ -1,4 +1,4 @@
-from django.core.exceptions import PermissionDenied, ValidationError as DjangoValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
 from rest_framework import mixins, status, viewsets
@@ -93,29 +93,11 @@ class FollowUpViewSet(
 
         data = serializer.validated_data
 
-        if followup.status in {
-            FollowUp.Status.COMPLETED,
-            FollowUp.Status.CANCELLED,
-        }:
-            raise ValidationError(
-                "Completed or cancelled follow-ups cannot be edited."
-            )
-
-        if "scheduled_at" in data:
-            if data["scheduled_at"] < timezone.now():
-                raise ValidationError(
-                    "Follow-up time cannot be in the past."
-                )
-            followup.scheduled_at = data["scheduled_at"]
-
-        if "followup_type" in data:
-            followup.followup_type = data["followup_type"]
-
-        if "notes" in data:
-            followup.notes = data["notes"]
-
-        followup.full_clean()
-        followup.save()
+        followup = services.update_followup(
+            followup=followup,
+            actor=request.user,
+            **data,
+        )
 
         return Response(
             FollowUpSerializer(followup).data

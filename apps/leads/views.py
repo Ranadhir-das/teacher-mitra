@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db.models import DateTimeField, OuterRef, Subquery
 from django.http import Http404, HttpResponseBadRequest, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -16,6 +17,7 @@ from .models import Lead, Tag
 from .permissions import manageable_leads, visible_leads, optimized, can_create, can_assign, can_archive, is_admin
 
 from apps.followups.models import FollowUp
+from apps.followups.permissions import visible_followups
 from .activity import build_lead_activity
 
 
@@ -44,6 +46,21 @@ def lead_list(request, students=False):
     if students:
         queryset = queryset.filter(status=Lead.Status.ADMISSION_CONFIRMED)
     queryset, form = filter_leads(queryset, request.GET, request.user)
+    now = timezone.now()
+    scheduled = visible_followups(request.user).filter(
+        lead_id=OuterRef("pk"),
+        status=FollowUp.Status.SCHEDULED,
+    )
+    queryset = queryset.annotate(
+        next_followup_at=Subquery(
+            scheduled.filter(scheduled_at__gte=now).order_by("scheduled_at", "pk").values("scheduled_at")[:1],
+            output_field=DateTimeField(),
+        ),
+        overdue_followup_at=Subquery(
+            scheduled.filter(scheduled_at__lt=now).order_by("scheduled_at", "pk").values("scheduled_at")[:1],
+            output_field=DateTimeField(),
+        ),
+    )
     page_size = form.cleaned_data.get("page_size") or 20
     page = Paginator(optimized(queryset), page_size).get_page(request.GET.get("page"))
     query = request.GET.copy()
@@ -132,21 +149,24 @@ def lead_detail(request, pk):
             )
         )
 
-    from apps.followups.models import FollowUp
-
+    from apps.applications.models import Admission, Application
+    now = timezone.now()
     followups = (
-        FollowUp.objects
+        visible_followups(request.user)
         .filter(lead=lead)
         .select_related(
             "assigned_to",
             "created_by",
         )
+        .prefetch_related("history__actor")
         .order_by("-scheduled_at", "-pk")
     )
 
-    upcoming_followups = followups.filter(
-        status=FollowUp.Status.SCHEDULED
-    )
+    upcoming_followups = followups.filter(status=FollowUp.Status.SCHEDULED, scheduled_at__gte=now).order_by("scheduled_at", "pk")
+    next_followup = upcoming_followups.first()
+    overdue_followup_count = followups.filter(status=FollowUp.Status.SCHEDULED, scheduled_at__lt=now).count()
+    applications = lead.applications.prefetch_related("history__changed_by")
+    admissions = lead.admissions.prefetch_related("history__actor")
 
     activity = build_lead_activity(
         lead=lead,
@@ -162,6 +182,8 @@ def lead_detail(request, pk):
             "new_team",
         ),
         followups=followups,
+        applications=applications,
+        admissions=admissions,
     )
 
     return render(
@@ -189,6 +211,9 @@ def lead_detail(request, pk):
 
             "followups": followups,
             "upcoming_followups": upcoming_followups,
+            "next_followup": next_followup,
+            "overdue_followup_count": overdue_followup_count,
+            "now": now,
 
             "activity": activity,
 

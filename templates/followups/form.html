@@ -6,7 +6,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="mb-1">Schedule Follow-up</h2>
+            <h2 class="mb-1">{% if editing %}Reschedule Follow-up{% else %}Schedule Follow-up{% endif %}</h2>
             <p class="text-muted mb-0">
                 {{ lead.full_name }}
                 {% if lead.phone %}
@@ -65,9 +65,9 @@
                         Assign To
                     </label>
 
-                    {{ form.assigned_to }}
+                    {% if not editing %}{{ form.assigned_to }}{% else %}<p class="form-control-plaintext">{{ followup.assigned_to.name }}</p>{% endif %}
 
-                    {% if form.assigned_to.errors %}
+                    {% if not editing and form.assigned_to.errors %}
                         <div class="text-danger small mt-1">
                             {{ form.assigned_to.errors }}
                         </div>
@@ -90,7 +90,7 @@
 
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary">
-                        Schedule Follow-up
+                        {% if editing %}Save Changes{% else %}Schedule Follow-up{% endif %}
                     </button>
 
                     <a

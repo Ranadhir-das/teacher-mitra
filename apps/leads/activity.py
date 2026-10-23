@@ -1,5 +1,9 @@
 from dataclasses import dataclass
 from typing import Any
+from django.utils import timezone
+
+from apps.applications.models import Admission, Application
+from apps.followups.models import FollowUp, FollowUpHistory
 
 
 @dataclass
@@ -20,6 +24,8 @@ def build_lead_activity(
     status_history,
     assignment_history,
     followups,
+    applications=(),
+    admissions=(),
 ):
     activities = []
 
@@ -49,16 +55,13 @@ def build_lead_activity(
             ActivityItem(
                 kind="STATUS",
                 timestamp=event.changed_at,
-                title="Status changed",
+                title="Lead created" if not event.previous_status else "Status changed",
                 description=(
-                    f"{previous} → "
-                    f"{event.get_new_status_display()}"
-                    + (
-                        f" — {event.note}"
-                        if event.note
-                        else ""
-                    )
-                ),
+                    event.get_new_status_display()
+                    if not event.previous_status
+                    else f"{previous} → {event.get_new_status_display()}"
+                )
+                + (f" — {event.note}" if event.note else ""),
                 actor=event.changed_by.name,
                 icon="🔄",
                 object_id=event.pk,
@@ -101,49 +104,107 @@ def build_lead_activity(
 
     # Follow-ups
     for followup in followups:
-        activities.append(ActivityItem(
-            kind="FOLLOWUP", timestamp=followup.created_at,
-            title="Follow-up scheduled",
-            description=f"{followup.get_followup_type_display()} for {followup.scheduled_at:%d %b %Y, %H:%M}",
-            actor=followup.created_by.name, icon="\U0001f4c5", object_id=followup.pk,
-        ))
-        if followup.status == "SCHEDULED":
-            continue
-        if followup.status == "COMPLETED":
-            title = "Follow-up completed"
-        elif followup.status == "CANCELLED":
-            title = "Follow-up cancelled"
-        elif followup.status == "MISSED":
-            title = "Follow-up missed"
-        else:
-            title = "Follow-up scheduled"
-
-        description = (
-            f"{followup.get_followup_type_display()} "
-            f"for {followup.scheduled_at:%d %b %Y, %H:%M}"
-        )
-
-        if followup.outcome:
-            description += f" — {followup.outcome}"
-
-        activities.append(
-            ActivityItem(
+        events = list(followup.history.all())
+        if not any(event.event_type == FollowUpHistory.EventType.SCHEDULED for event in events):
+            # Pre-ledger follow-ups still need their synthetic creation event
+            # even after later lifecycle events have been recorded.
+            activities.append(ActivityItem(
                 kind="FOLLOWUP",
-                timestamp=(
-                    followup.completed_at
-                    or followup.updated_at
-                    or followup.scheduled_at
-                ),
-                title=title,
-                description=description,
-                actor=followup.assigned_to.name,
+                timestamp=followup.created_at,
+                title="Follow-up scheduled",
+                description=_followup_schedule_text(followup.followup_type, followup.scheduled_at),
+                actor=followup.created_by.name,
                 icon="📅",
                 object_id=followup.pk,
-            )
-        )
+            ))
+        for event in events:
+            activities.append(_followup_activity(event, outcome=followup.outcome))
+
+    for application in applications:
+        for event in application.history.all():
+            status_labels = dict(Application.Status.choices)
+            if not event.previous_status:
+                title = "Application created"
+                description = status_labels.get(event.new_status, event.new_status)
+            elif event.previous_status != event.new_status:
+                title = "Application status changed"
+                description = f"{status_labels.get(event.previous_status, event.previous_status)} → {status_labels.get(event.new_status, event.new_status)}"
+            else:
+                title = "Application details updated"
+                description = "Application information was updated."
+            activities.append(ActivityItem(
+                kind="APPLICATION",
+                timestamp=event.changed_at,
+                title=title,
+                description=description,
+                actor=event.changed_by.name,
+                icon="📄",
+                object_id=event.pk,
+            ))
+
+    for admission in admissions:
+        for event in admission.history.all():
+            status_labels = dict(Admission.Status.choices)
+            if not event.previous_status:
+                title = "Admission recorded"
+                description = status_labels.get(event.new_status, event.new_status)
+            elif event.previous_status != event.new_status:
+                title = "Admission status changed"
+                description = f"{status_labels.get(event.previous_status, event.previous_status)} → {status_labels.get(event.new_status, event.new_status)}"
+            else:
+                title = "Admission details updated"
+                description = "Admission information was updated."
+            activities.append(ActivityItem(
+                kind="ADMISSION",
+                timestamp=event.created_at,
+                title=title,
+                description=description,
+                actor=event.actor.name,
+                icon="🎓",
+                object_id=event.pk,
+            ))
 
     return sorted(
         activities,
         key=lambda item: item.timestamp,
         reverse=True,
     )
+
+
+def _followup_schedule_text(followup_type, scheduled_at):
+    label = dict(FollowUp.Type.choices).get(followup_type, followup_type)
+    return f"{label} for {timezone.localtime(scheduled_at):%d %b %Y, %H:%M}"
+
+
+def _followup_activity(event, *, outcome=""):
+    event_titles = {
+        FollowUpHistory.EventType.SCHEDULED: "Follow-up scheduled",
+        FollowUpHistory.EventType.RESCHEDULED: "Follow-up rescheduled",
+        FollowUpHistory.EventType.UPDATED: "Follow-up details updated",
+        FollowUpHistory.EventType.COMPLETED: "Follow-up completed",
+        FollowUpHistory.EventType.MISSED: "Follow-up marked missed",
+        FollowUpHistory.EventType.CANCELLED: "Follow-up cancelled",
+    }
+    description = _followup_schedule_text(event.followup_type, event.scheduled_at)
+    if event.event_type == FollowUpHistory.EventType.RESCHEDULED and event.previous_scheduled_at:
+        previous = timezone.localtime(event.previous_scheduled_at)
+        current = timezone.localtime(event.scheduled_at)
+        label = dict(FollowUp.Type.choices).get(event.followup_type, event.followup_type)
+        description = f"{label} moved from {previous:%d %b %Y, %H:%M} to {current:%d %b %Y, %H:%M}"
+    elif event.event_type == FollowUpHistory.EventType.UPDATED:
+        description = f"{description}. Details were updated."
+    if event.event_type == FollowUpHistory.EventType.COMPLETED:
+        description = _with_outcome(description, outcome)
+    return ActivityItem(
+        kind="FOLLOWUP",
+        timestamp=event.created_at,
+        title=event_titles.get(event.event_type, "Follow-up updated"),
+        description=description,
+        actor=event.actor.name,
+        icon="📅",
+        object_id=event.followup_id,
+    )
+
+
+def _with_outcome(description, outcome):
+    return f"{description} — {outcome}" if outcome else description

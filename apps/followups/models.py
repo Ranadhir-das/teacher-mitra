@@ -102,3 +102,29 @@ class FollowUp(models.Model):
             f"{self.lead.full_name} - "
             f"{self.scheduled_at:%Y-%m-%d %H:%M}"
         )
+
+
+class FollowUpHistory(models.Model):
+    """Append-only record of follow-up lifecycle events and their actor."""
+
+    class EventType(models.TextChoices):
+        SCHEDULED = "SCHEDULED", "Scheduled"
+        RESCHEDULED = "RESCHEDULED", "Rescheduled"
+        UPDATED = "UPDATED", "Details updated"
+        COMPLETED = "COMPLETED", "Completed"
+        MISSED = "MISSED", "Marked missed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    followup = models.ForeignKey(FollowUp, on_delete=models.PROTECT, related_name="history")
+    event_type = models.CharField(max_length=20, choices=EventType.choices)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="followup_history_events")
+    created_at = models.DateTimeField(auto_now_add=True)
+    previous_status = models.CharField(max_length=20, choices=FollowUp.Status.choices, blank=True)
+    new_status = models.CharField(max_length=20, choices=FollowUp.Status.choices)
+    previous_scheduled_at = models.DateTimeField(null=True, blank=True)
+    scheduled_at = models.DateTimeField()
+    followup_type = models.CharField(max_length=20, choices=FollowUp.Type.choices)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [models.Index(fields=["followup", "created_at"])]

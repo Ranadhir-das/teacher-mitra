@@ -108,14 +108,15 @@ def create_login(actor, pk, email, password):
 @transaction.atomic
 def account_access(actor, pk, active):
     require_manager(actor)
-    partner = Partner.objects.select_for_update().select_related("user").get(pk=pk)
+    partner = Partner.objects.select_for_update(of=("self",)).get(pk=pk)
     if not partner.user_id:
         raise ValidationError("Create a login account first.")
     from .permissions import LOGIN_STATUSES
     if active and partner.status not in LOGIN_STATUSES:
         raise ValidationError("This partner status does not permit login.")
-    partner.user.is_active = active
-    partner.user.save(update_fields=["is_active"])
+    user = User.objects.select_for_update().get(pk=partner.user_id)
+    user.is_active = active
+    user.save(update_fields=["is_active"])
     return partner
 
 

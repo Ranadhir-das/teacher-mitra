@@ -32,6 +32,35 @@ class AdmissionTests(WorkflowTestCase):
         self.assertEqual(admission.history.count(), 1)
         self.assertIsNone(admission.confirmed_at)
 
+    def test_lead_timeline_includes_only_accessible_application_and_admission_events(self):
+        self.confirm()
+        other_lead = Lead.objects.create(
+            full_name="Other counsellor private lead",
+            phone="9876543222",
+            created_by=self.admin,
+            updated_by=self.admin,
+            assigned_counsellor=self.other,
+        )
+        other_application = save_application(
+            self.other,
+            {"university": self.university, "course": self.course, "status": "STARTED"},
+            lead_id=other_lead.pk,
+        )
+        other_application = save_application(self.other, {"status": "SUBMITTED"}, pk=other_application.pk)
+        other_admission = save_admission(self.other, other_application.pk, {})
+
+        self.client.force_login(self.counsellor)
+        response = self.client.get(reverse("leads:detail", args=[self.lead.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Application status changed")
+        self.assertContains(response, "Admission recorded")
+        visible_objects = {(item.kind, item.object_id) for item in response.context["activity"]}
+        self.assertTrue({("APPLICATION", pk) for pk in self.application.history.values_list("pk", flat=True)} & visible_objects)
+        self.assertTrue({("ADMISSION", pk) for pk in self.lead.admissions.get().history.values_list("pk", flat=True)} & visible_objects)
+        self.assertFalse({("APPLICATION", pk) for pk in other_application.history.values_list("pk", flat=True)} & visible_objects)
+        self.assertFalse({("ADMISSION", pk) for pk in other_admission.history.values_list("pk", flat=True)} & visible_objects)
+        self.assertEqual(self.client.get(reverse("leads:detail", args=[other_lead.pk])).status_code, 404)
+
     def test_confirmation_synchronizes_application_and_lead(self):
         self.save()
         admission = self.confirm(payment_status="PAID")

@@ -215,6 +215,80 @@ class LeadTestCase(TestCase):
             self.assertEqual(self.client.post(f"/leads/{self.own.pk}/{action}/", {}).status_code, 403)
         self.assertEqual(self.client.get("/leads/tags/").status_code, 403)
 
+    def test_lead_timeline_and_list_show_followup_next_action(self):
+        from apps.followups.models import FollowUp, FollowUpHistory
+        from apps.followups.services import create_followup, update_followup
+
+        scheduled_at = timezone.now() + timedelta(days=2)
+        followup = create_followup(
+            lead=self.own,
+            assigned_to=self.c1,
+            created_by=self.c1,
+            followup_type=FollowUp.Type.CALL,
+            scheduled_at=scheduled_at,
+            notes="Call about course options",
+        )
+        moved_to = scheduled_at + timedelta(days=1)
+        update_followup(followup=followup, actor=self.c1, scheduled_at=moved_to)
+
+        self.client.force_login(self.c1)
+        detail = self.client.get(reverse("leads:detail", args=[self.own.pk]))
+        self.assertEqual(detail.status_code, 200)
+        activity_titles = [item.title for item in detail.context["activity"]]
+        self.assertIn("Follow-up scheduled", activity_titles)
+        self.assertIn("Follow-up rescheduled", activity_titles)
+        self.assertEqual(detail.context["activity"][0].actor, self.c1.name)
+        self.assertEqual(followup.history.count(), 2)
+        self.assertEqual(followup.history.first().event_type, FollowUpHistory.EventType.SCHEDULED)
+
+        listing = self.client.get(reverse("leads:list"))
+        self.assertEqual(listing.status_code, 200)
+        listed_lead = next(row for row in listing.context["page_obj"] if row.pk == self.own.pk)
+        self.assertEqual(listed_lead.next_followup_at, moved_to)
+        self.assertContains(listing, "Next action")
+
+    def test_legacy_followup_keeps_synthetic_baseline_after_completion(self):
+        from apps.followups.models import FollowUp, FollowUpHistory
+        from apps.followups.services import complete_followup
+
+        followup = FollowUp.objects.create(
+            lead=self.own,
+            assigned_to=self.c1,
+            created_by=self.c1,
+            followup_type=FollowUp.Type.CALL,
+            scheduled_at=timezone.now() - timedelta(hours=1),
+        )
+        self.client.force_login(self.c1)
+        path = reverse("leads:detail", args=[self.own.pk])
+
+        before = self.client.get(path)
+        self.assertEqual([item.title for item in before.context["activity"]].count("Follow-up scheduled"), 1)
+        self.assertFalse(followup.history.exists())
+
+        complete_followup(followup=followup, actor=self.c1, outcome="Discussed course options")
+        after = self.client.get(path)
+        followup_events = [item for item in after.context["activity"] if item.kind == "FOLLOWUP"]
+        self.assertEqual([item.title for item in followup_events], ["Follow-up completed", "Follow-up scheduled"])
+        self.assertLess(followup_events[1].timestamp, followup_events[0].timestamp)
+        self.assertEqual(followup.history.count(), 1)
+        self.assertEqual(followup.history.get().event_type, FollowUpHistory.EventType.COMPLETED)
+
+    def test_real_scheduled_history_does_not_duplicate_timeline_baseline(self):
+        from apps.followups.models import FollowUp
+        from apps.followups.services import create_followup
+
+        create_followup(
+            lead=self.own,
+            assigned_to=self.c1,
+            created_by=self.c1,
+            followup_type=FollowUp.Type.CALL,
+            scheduled_at=timezone.now() + timedelta(days=1),
+        )
+        self.client.force_login(self.c1)
+        response = self.client.get(reverse("leads:detail", args=[self.own.pk]))
+        titles = [item.title for item in response.context["activity"]]
+        self.assertEqual(titles.count("Follow-up scheduled"), 1)
+
     def test_web_create_edit_duplicate_and_notes(self):
         self.client.force_login(self.admin)
         data = {"full_name": "Web Student", "phone": "12025550190", "priority": "HIGH", "lead_source": "WEBSITE", "preferred_study_mode": "ONLINE"}

@@ -89,6 +89,13 @@
 {% endif %}
 </h2>
 
+{% if next_followup or overdue_followup_count %}
+<div class="alert {% if overdue_followup_count %}alert-warning{% else %}alert-info{% endif %} py-2">
+{% if overdue_followup_count %}<strong>{{ overdue_followup_count }} overdue follow-up{{ overdue_followup_count|pluralize }}</strong>{% endif %}
+{% if next_followup %}{% if overdue_followup_count %}<span class="mx-1">·</span>{% endif %}Next: {{ next_followup.get_followup_type_display }} with {{ next_followup.assigned_to.name }} on {{ next_followup.scheduled_at|date:'d M Y, H:i' }}{% endif %}
+</div>
+{% endif %}
+
 <div class="timeline">
 
 {% for followup in followups %}
@@ -103,10 +110,11 @@
 {{ followup.get_followup_type_display }}
 </strong>
 
-{% if followup.status == "SCHEDULED" and can_manage_lead and lead.is_active %}
+{% if followup.status == "SCHEDULED" %}
 <span class="soft-badge">
 Scheduled
 </span>
+{% if followup.scheduled_at < now %}<span class="badge text-bg-warning">Overdue</span>{% endif %}
 
 {% elif followup.status == "COMPLETED" %}
 <span class="soft-badge">
@@ -155,6 +163,8 @@ Assigned to {{ followup.assigned_to.name }}
 
 <div class="d-flex gap-2 mt-2">
 
+<a class="btn btn-sm btn-outline-primary" href="{% url 'followups:edit' followup.pk %}">Reschedule</a>
+
 <a
     class="btn btn-sm btn-success"
     href="{% url 'followups:complete' followup.pk %}"
@@ -178,6 +188,12 @@ Assigned to {{ followup.assigned_to.name }}
     </button>
 </form>
 
+</div>
+
+{% elif followup.status == "MISSED" and can_manage_lead and lead.is_active %}
+
+<div class="d-flex gap-2 mt-2">
+<a class="btn btn-sm btn-outline-primary" href="{% url 'followups:edit' followup.pk %}">Reschedule</a>
 </div>
 
 {% endif %}
