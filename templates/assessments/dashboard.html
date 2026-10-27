@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Fingerprint Assessments{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">ASSESSMENT CENTRE</span>
+    <h1>Fingerprint Assessments</h1>
+    <p>Paper-based biometric collection, pattern verification &amp; holistic counselling reports.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'assessments:create' %}">
+    {% include "components/icon.html" with name="add" class="nav-icon" %}
+    New Assessment
+  </a>
+</div>
+
+{# ── KPI Cards ── #}
+<section class="metrics mb-4">
+  <article class="metric-card metric-card-primary">
+    <div class="metric-card-header">
+      <span class="metric-label">Total Assessments</span>
+      <div class="metric-icon-wrap" aria-hidden="true">
+        {% include "components/icon.html" with name="students" class="metric-svg" %}
+      </div>
+    </div>
+    <div class="metric-card-body">
+      <strong class="metric-value">{{ total_count }}</strong>
+    </div>
+    <small class="metric-note">Within your centre access</small>
+  </article>
+
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <span class="metric-label">Awaiting Consent / Draft</span>
+      <div class="metric-icon-wrap" aria-hidden="true">
+        {% include "components/icon.html" with name="edit" class="metric-svg" %}
+      </div>
+    </div>
+    <div class="metric-card-body">
+      <strong class="metric-value">{{ draft_count }}</strong>
+    </div>
+    <small class="metric-note">Consent pending</small>
+  </article>
+
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <span class="metric-label">Awaiting Sheet Upload</span>
+      <div class="metric-icon-wrap" aria-hidden="true">
+        {% include "components/icon.html" with name="leads" class="metric-svg" %}
+      </div>
+    </div>
+    <div class="metric-card-body">
+      <strong class="metric-value">{{ awaiting_upload_count }}</strong>
+    </div>
+    <small class="metric-note">Print sheet generated</small>
+  </article>
+
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <span class="metric-label">Awaiting Staff Review</span>
+      <div class="metric-icon-wrap" aria-hidden="true">
+        {% include "components/icon.html" with name="alert" class="metric-svg" %}
+      </div>
+    </div>
+    <div class="metric-card-body">
+      <strong class="metric-value">{{ awaiting_review_count }}</strong>
+    </div>
+    <small class="metric-note">Pattern classification ready</small>
+  </article>
+
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <span class="metric-label">Completed / Reports</span>
+      <div class="metric-icon-wrap" aria-hidden="true">
+        {% include "components/icon.html" with name="check" class="metric-svg" %}
+      </div>
+    </div>
+    <div class="metric-card-body">
+      <strong class="metric-value">{{ completed_count }}</strong>
+    </div>
+    <small class="metric-note">Reviewed / Reports active</small>
+  </article>
+</section>
+
+{# ── Search & Filter Toolbar ── #}
+<div class="card p-3 mb-4 shadow-sm border-0">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <div class="input-group">
+        <span class="input-group-text bg-white">
+          {% include "components/icon.html" with name="leads" class="nav-icon icon-sm" %}
+        </span>
+        <input type="text" name="search" class="form-control" placeholder="Search by student name or ref (e.g. TM-A...)" value="{{ search_query }}">
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for code, label in status_choices %}
+        <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <input type="date" name="date" class="form-control" value="{{ date_filter }}" title="Filter by date">
+    </div>
+
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+      {% if search_query or status_filter or date_filter %}
+      <a href="{% url 'assessments:dashboard' %}" class="btn btn-outline-secondary" title="Clear filters">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{# ── Assessments Table ── #}
+<div class="panel">
+  <div class="section-heading mb-3">
+    <h2>Assessments List</h2>
+    <span class="text-muted">Showing {{ page_obj.paginator.count }} record{{ page_obj.paginator.count|pluralize }}</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Student</th>
+          <th>Centre</th>
+          <th>Consent</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page_obj %}
+        <tr>
+          <td>
+            <a href="{% url 'assessments:detail' item.reference %}" class="fw-bold font-monospace text-decoration-none">
+              {{ item.reference }}
+            </a>
+          </td>
+          <td>
+            <span class="fw-semibold d-block">{{ item.student_name }}</span>
+            <small class="text-muted">Age: {{ item.age|default:'—' }} yrs {% if item.is_minor %}&middot; Minor{% endif %}</small>
+          </td>
+          <td>
+            <span class="d-block small">{{ item.centre.name }}</span>
+            <small class="text-muted font-monospace">{{ item.centre.code }}</small>
+          </td>
+          <td>
+            {% if item.consent_status == 'GRANTED' %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Consent Verified</span>
+            {% elif item.consent_status == 'PENDING' %}
+            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Pending Consent</span>
+            {% else %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Revoked</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-secondary-subtle text-secondary border">
+              {{ item.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <small class="text-muted">{{ item.assessment_date|date:"d M Y" }}</small>
+          </td>
+          <td class="text-end">
+            <a href="{% url 'assessments:detail' item.reference %}" class="btn btn-sm btn-outline-primary">
+              View &rarr;
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state text-center py-5">
+              <h3>No assessments found</h3>
+              <p class="text-muted">Register a new student assessment to begin collection.</p>
+              <a href="{% url 'assessments:create' %}" class="btn btn-primary mt-2">Register Student</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+    <small class="text-muted">
+      Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    </small>
+    <div class="btn-group btn-group-sm">
+      {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}&search={{ search_query }}&date={{ date_filter }}" class="btn btn-outline-secondary">&larr; Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}&search={{ search_query }}&date={{ date_filter }}" class="btn btn-outline-secondary">Next &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

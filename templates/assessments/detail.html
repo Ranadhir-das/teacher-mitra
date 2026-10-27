@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}{{ assessment.student_name }} &middot; {{ assessment.reference }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'assessments:dashboard' %}">&larr; Assessments Dashboard</a>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">{{ assessment.centre.name }} &middot; {{ assessment.reference }}</span>
+    <h1>{{ assessment.student_name }}</h1>
+    <p>Age: {{ assessment.age|default:'—' }} years &middot; Assessment Date: {{ assessment.assessment_date|date:"d M Y" }}</p>
+  </div>
+
+  <div class="d-flex gap-2">
+    {% if consent_granted %}
+    <a href="{% url 'assessments:print_sheet' assessment.reference %}" target="_blank" class="btn btn-outline-secondary">
+      {% include "components/icon.html" with name="leads" class="nav-icon" %}
+      Download Print Sheet
+    </a>
+    <a href="{% url 'assessments:upload_sheet' assessment.reference %}" class="btn btn-primary">
+      {% include "components/icon.html" with name="add" class="nav-icon" %}
+      Upload Scanned Sheet
+    </a>
+
+    {% if crops and can_review %}
+    <a href="{% url 'assessments:review' assessment.reference %}" class="btn btn-success">
+      {% include "components/icon.html" with name="check" class="nav-icon" %}
+      Review &amp; Classify Prints
+    </a>
+    {% endif %}
+
+    {% if assessment.status == 'REVIEWED' or assessment.status == 'REPORT_GENERATED' %}
+    <form method="post" action="{% url 'assessments:generate_report' assessment.reference %}" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">
+        Generate Report PDF
+      </button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{# ── Status Banner ── #}
+<div class="card p-3 mb-4 border-0 shadow-sm bg-light">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <span class="text-muted small d-block">Lifecycle Status</span>
+      <span class="badge bg-primary fs-6">{{ assessment.get_status_display }}</span>
+    </div>
+    <div>
+      <span class="text-muted small d-block">Biometric Consent</span>
+      {% if assessment.consent_status == 'GRANTED' %}
+      <span class="badge bg-success text-white fs-6">Consent Granted &amp; Verified</span>
+      {% elif assessment.consent_status == 'REVOKED' %}
+      <span class="badge bg-danger text-white fs-6">Consent Revoked</span>
+      {% else %}
+      <span class="badge bg-warning text-dark fs-6">Consent Pending</span>
+      {% endif %}
+    </div>
+    <div>
+      <span class="text-muted small d-block">Fingerprints Processed</span>
+      <span class="fw-bold fs-6">{% if consent_granted %}{{ crops.count }}{% else %}0{% endif %} / 10 Captured</span>
+    </div>
+    <div>
+      <span class="text-muted small d-block">Reports Issued</span>
+      <span class="fw-bold fs-6">{% if consent_granted %}{{ reports.count }}{% else %}0{% endif %} Version{{ reports.count|pluralize }}</span>
+    </div>
+  </div>
+</div>
+
+{% if not consent_granted %}
+<div class="alert {% if assessment.consent_status == 'REVOKED' %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center mb-4" role="alert">
+  <div>
+    {% if assessment.consent_status == 'REVOKED' %}
+    <strong>Biometric Consent Revoked:</strong> The candidate or guardian has revoked consent for biometric processing. All fingerprint impressions, raw collection sheets, and generated assessment reports are locked and inaccessible.
+    {% else %}
+    <strong>Biometric Consent Pending:</strong> Biometric processing consent has not been granted. Fingerprint sheet printing, upload, processing, review, and report generation cannot proceed until consent is granted.
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  {# Left Column: Details & Fingerprints #}
+  <div class="col-lg-8">
+    {# Fingerprint Impressions Gallery #}
+    <div class="panel mb-4">
+      <div class="section-heading mb-3">
+        <h2>Fingerprint Gallery</h2>
+        {% if consent_granted and crops and can_review %}
+        <a href="{% url 'assessments:review' assessment.reference %}" class="btn btn-sm btn-outline-primary">Edit Classifications</a>
+        {% endif %}
+      </div>
+
+      {% if not consent_granted %}
+      <div class="empty-state text-center py-4">
+        <p class="text-muted mb-0">Fingerprint gallery is hidden because biometric consent is {% if assessment.consent_status == 'REVOKED' %}revoked{% else %}pending{% endif %}.</p>
+      </div>
+      {% elif crops %}
+      <div class="row g-3">
+        {% for crop in crops %}
+        <div class="col-6 col-md-4 col-xl-2 text-center">
+          <div class="card h-100 p-2 border shadow-sm">
+            <span class="fw-bold small text-truncate d-block mb-1">{{ crop.get_finger_display }}</span>
+            <div style="height: 100px; background: #f8fafc;" class="d-flex align-items-center justify-content-center overflow-hidden rounded border mb-2">
+              {% if crop.image_file %}
+              <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" class="img-fluid" style="max-height: 100px; object-fit: contain;">
+              {% else %}
+              <span class="text-muted small">No Image</span>
+              {% endif %}
+            </div>
+            <span class="badge bg-primary-subtle text-primary border small mb-1">{{ crop.get_pattern_display }}</span>
+            <small class="text-muted text-xs">{{ crop.get_quality_status_display }}</small>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state text-center py-4">
+        <p class="text-muted mb-2">No fingerprint impressions uploaded yet.</p>
+        <a href="{% url 'assessments:upload_sheet' assessment.reference %}" class="btn btn-sm btn-primary">Upload Sheet</a>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Generated Reports #}
+    <div class="panel mb-4">
+      <div class="section-heading mb-3">
+        <h2>Generated PDF Reports</h2>
+        {% if consent_granted and assessment.status == 'REVIEWED' or consent_granted and assessment.status == 'REPORT_GENERATED' %}
+        <form method="post" action="{% url 'assessments:generate_report' assessment.reference %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-primary">
+            Generate New Version
+          </button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if not consent_granted %}
+      <p class="text-muted small">Reports are hidden because biometric consent is {% if assessment.consent_status == 'REVOKED' %}revoked{% else %}pending{% endif %}.</p>
+      {% elif reports %}
+      <div class="list-group list-group-flush border rounded">
+        {% for rep in reports %}
+        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+          <div>
+            <span class="fw-bold">Version {{ rep.version }}.0</span>
+            <small class="text-muted d-block">Generated on {{ rep.generated_at|date:"d M Y H:i" }} by {{ rep.generated_by.name }}</small>
+          </div>
+          <a href="{% url 'assessments:report_download' assessment.reference rep.version %}" target="_blank" class="btn btn-sm btn-outline-primary">
+            Download PDF &rarr;
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted small">No reports compiled yet. Complete fingerprint review to generate the final 8-page PDF report.</p>
+      {% endif %}
+    </div>
+
+    {# Audit Trail #}
+    <div class="panel">
+      <h2 class="mb-3">Activity Audit Trail</h2>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in audit_events %}
+            <tr>
+              <td class="text-muted small">{{ event.created_at|date:"d M Y H:i" }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ event.action }}</span></td>
+              <td class="small">{{ event.actor.name }}</td>
+              <td class="small text-muted">{{ event.notes }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-muted text-center py-2">No audit events recorded.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {# Right Column: Profile & Guardian Info #}
+  <div class="col-lg-4">
+    <div class="panel mb-4">
+      <h3 class="mb-3">Student Profile</h3>
+      <dl class="detail-grid">
+        <div>
+          <dt>Full Name</dt>
+          <dd>{{ assessment.student_name }}</dd>
+        </div>
+        <div>
+          <dt>Reference</dt>
+          <dd class="font-monospace fw-bold">{{ assessment.reference }}</dd>
+        </div>
+        <div>
+          <dt>Date of Birth</dt>
+          <dd>{{ assessment.date_of_birth|date:"d M Y" }} ({{ assessment.age }} yrs)</dd>
+        </div>
+        <div>
+          <dt>Gender</dt>
+          <dd>{{ assessment.get_gender_display }}</dd>
+        </div>
+        <div>
+          <dt>Assessment Centre</dt>
+          <dd>{{ assessment.centre.name }} ({{ assessment.centre.code }})</dd>
+        </div>
+      </dl>
+
+      {% if assessment.is_minor %}
+      <hr>
+      <h4 class="h6 fw-bold text-muted">Guardian Information</h4>
+      <dl class="detail-grid">
+        <div>
+          <dt>Guardian Name</dt>
+          <dd>{{ assessment.guardian_name|default:'—' }}</dd>
+        </div>
+        <div>
+          <dt>Relationship</dt>
+          <dd>{{ assessment.guardian_relationship|default:'—' }}</dd>
+        </div>
+        <div>
+          <dt>Guardian Phone</dt>
+          <dd>{{ assessment.guardian_phone|default:'—' }}</dd>
+        </div>
+      </dl>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h3 class="mb-3">Uploaded Collection Sheets</h3>
+      {% if not consent_granted %}
+      <p class="text-muted small mb-0">Collection sheets are hidden because biometric consent is {% if assessment.consent_status == 'REVOKED' %}revoked{% else %}pending{% endif %}.</p>
+      {% elif sheets %}
+      <ul class="list-unstyled mb-0">
+        {% for s in sheets %}
+        <li class="border-bottom pb-2 mb-2">
+          <span class="d-block fw-semibold small">{{ s.original_filename }}</span>
+          <span class="badge bg-secondary-subtle text-secondary text-xs">{{ s.get_source_type_display }}</span>
+          <span class="badge bg-success-subtle text-success text-xs">{{ s.get_processing_status_display }}</span>
+          <small class="text-muted d-block text-xs mt-1">{{ s.uploaded_at|date:"d M Y H:i" }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted small mb-0">No sheets uploaded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

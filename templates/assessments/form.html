@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Register Student Assessment{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'assessments:dashboard' %}">&larr; Assessments Dashboard</a>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">NEW REGISTRATION</span>
+    <h1>Student Fingerprint Assessment Registration</h1>
+    <p>Record student profile, guardian details, and verify explicit consent for biometric collection.</p>
+  </div>
+</div>
+
+{# ── Mandatory Legal Warning Box ── #}
+<div class="alert alert-warning border-warning d-flex align-items-start gap-3 mb-4" role="alert">
+  <div>
+    <h5 class="alert-heading fw-bold mb-1">Ethical &amp; Legal Compliance Notice</h5>
+    <p class="small mb-0">
+      Biometric data (fingerprint impressions) is sensitive personal data. Collection requires informed, voluntary consent from the student (or parent/legal guardian for minors under 18 years).
+      Fingerprint patterns do not predict innate IQ, multiple intelligences, or career destiny. All subsequent guidance is based upon professional educational counselling.
+    </p>
+  </div>
+</div>
+
+<div class="panel">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+      {# Section 1: Student Details #}
+      <div class="col-12">
+        <h4 class="fw-bold border-bottom pb-2">1. Student Details</h4>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Assessment Centre <span class="text-danger">*</span></label>
+        {{ form.centre }}
+        {% if form.centre.errors %}<div class="text-danger small mt-1">{{ form.centre.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Assessment Date</label>
+        {{ form.assessment_date }}
+        {% if form.assessment_date.errors %}<div class="text-danger small mt-1">{{ form.assessment_date.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Student Full Name <span class="text-danger">*</span></label>
+        {{ form.student_name }}
+        {% if form.student_name.errors %}<div class="text-danger small mt-1">{{ form.student_name.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Date of Birth <span class="text-danger">*</span></label>
+        {{ form.date_of_birth }}
+        {% if form.date_of_birth.errors %}<div class="text-danger small mt-1">{{ form.date_of_birth.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Gender</label>
+        {{ form.gender }}
+        {% if form.gender.errors %}<div class="text-danger small mt-1">{{ form.gender.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Student Photo (Optional, Stored Privately)</label>
+        {{ form.student_photo }}
+        {% if form.student_photo.errors %}<div class="text-danger small mt-1">{{ form.student_photo.errors }}</div>{% endif %}
+      </div>
+
+      {# Section 2: Guardian Details #}
+      <div class="col-12 mt-4">
+        <h4 class="fw-bold border-bottom pb-2">2. Parent / Guardian Information (Mandatory for Minors)</h4>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Guardian Full Name</label>
+        {{ form.guardian_name }}
+        {% if form.guardian_name.errors %}<div class="text-danger small mt-1">{{ form.guardian_name.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Relationship to Student</label>
+        {{ form.guardian_relationship }}
+        {% if form.guardian_relationship.errors %}<div class="text-danger small mt-1">{{ form.guardian_relationship.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Guardian Phone Number</label>
+        {{ form.guardian_phone }}
+        {% if form.guardian_phone.errors %}<div class="text-danger small mt-1">{{ form.guardian_phone.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Guardian Email</label>
+        {{ form.guardian_email }}
+        {% if form.guardian_email.errors %}<div class="text-danger small mt-1">{{ form.guardian_email.errors }}</div>{% endif %}
+      </div>
+
+      {# Section 3: Verified Consent #}
+      <div class="col-12 mt-4">
+        <h4 class="fw-bold border-bottom pb-2">3. Biometric Collection Consent Verification</h4>
+        <div class="p-3 bg-light rounded border">
+          <div class="form-check">
+            {{ form.record_consent }}
+            <label class="form-check-label fw-bold text-dark" for="{{ form.record_consent.id_for_label }}">
+              {{ form.record_consent.label }}
+            </label>
+          </div>
+          <p class="text-muted small mt-2 mb-0">
+            By checking this box, the operator certifies that written/verbal informed consent was obtained from the student or legal guardian.
+            Printable sheet generation and fingerprint processing remain locked until consent is recorded.
+          </p>
+          {% if form.record_consent.errors %}<div class="text-danger small mt-1">{{ form.record_consent.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      {# Section 4: Counsellor Observations (Optional for later) #}
+      <div class="col-12 mt-4">
+        <h4 class="fw-bold border-bottom pb-2">4. Initial Counsellor Notes &amp; Observations (Optional)</h4>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Student Interests &amp; Self-Reported Goals</label>
+        {{ form.counsellor_observations }}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Initial Guidance Recommendations</label>
+        {{ form.recommendations }}
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+      <a href="{% url 'assessments:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary px-4">Register Student &amp; Continue &rarr;</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

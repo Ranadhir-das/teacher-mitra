@@ -18,6 +18,7 @@ INSTALLED_APPS = [
 ] + [f"apps.{name}" for name in (
     "accounts", "dashboard", "leads", "partners", "followups", "calls", "universities",
     "courses", "applications", "documents", "commissions", "reports", "notifications",
+    "assessments",
 )]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "corsheaders.middleware.CorsMiddleware",

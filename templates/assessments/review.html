@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Review &amp; Classify Fingerprints &middot; {{ assessment.reference }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'assessments:detail' assessment.reference %}">&larr; Back to Assessment Details</a>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">STAFF REVIEW &amp; CLASSIFICATION</span>
+    <h1>Fingerprint Review: {{ assessment.student_name }}</h1>
+    <p>Review the 10 extracted fingerprint impressions and assign the confirmed pattern classifications.</p>
+  </div>
+</div>
+
+<div class="alert alert-secondary border d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <strong>Pattern Reference:</strong>
+    <span class="ms-2"><b>Arch:</b> Wave/tent flow (0 deltas)</span> &middot;
+    <span class="ms-2"><b>Loop:</b> Recurving ridge flow (1 delta)</span> &middot;
+    <span class="ms-2"><b>Whorl:</b> Spiral/circular ridge flow (2+ deltas)</span>
+  </div>
+  {% if latest_sheet %}
+  <span class="badge bg-light text-dark border">Confidence: {{ latest_sheet.alignment_confidence|floatformat:2 }}</span>
+  {% endif %}
+</div>
+
+<form method="post">
+  {% csrf_token %}
+
+  <div class="panel mb-4">
+    <div class="section-heading mb-3">
+      <h2>Right Hand Impressions</h2>
+      <span class="text-muted">Digits 1 to 5</span>
+    </div>
+
+    <div class="row g-3">
+      {% for crop in crops %}
+      {% if "R_" in crop.finger %}
+      <div class="col-md-4 col-lg">
+        <div class="card h-100 p-3 border shadow-sm">
+          <span class="fw-bold small d-block mb-1 text-primary">{{ crop.get_finger_display }}</span>
+
+          <div style="height: 140px; background: #f8fafc;" class="d-flex align-items-center justify-content-center overflow-hidden rounded border mb-2">
+            {% if crop.image_file %}
+            <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" class="img-fluid" style="max-height: 140px; object-fit: contain;">
+            {% else %}
+            <span class="text-danger small">Image Missing</span>
+            {% endif %}
+          </div>
+
+          <div class="mb-2">
+            <span class="badge bg-secondary-subtle text-secondary border small">{{ crop.get_quality_status_display }}</span>
+            <small class="text-muted d-block text-xs mt-1">Sharpness: {{ crop.sharpness_score }} | Contrast: {{ crop.contrast_score }}</small>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Pattern Classification</label>
+            {{ form|dictsort:crop.finger }}
+            {# Direct lookup of field #}
+            {% with field_name="pattern_"|add:crop.finger %}
+              {{ form|default:field_name }}
+            {% endwith %}
+          </div>
+
+          <div>
+            {% with notes_name="notes_"|add:crop.finger %}
+              <input type="text" name="notes_{{ crop.finger }}" value="{{ crop.staff_notes }}" class="form-control form-control-sm" placeholder="Notes (optional)">
+            {% endwith %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <div class="section-heading mb-3">
+      <h2>Left Hand Impressions</h2>
+      <span class="text-muted">Digits 6 to 10</span>
+    </div>
+
+    <div class="row g-3">
+      {% for crop in crops %}
+      {% if "L_" in crop.finger %}
+      <div class="col-md-4 col-lg">
+        <div class="card h-100 p-3 border shadow-sm">
+          <span class="fw-bold small d-block mb-1 text-primary">{{ crop.get_finger_display }}</span>
+
+          <div style="height: 140px; background: #f8fafc;" class="d-flex align-items-center justify-content-center overflow-hidden rounded border mb-2">
+            {% if crop.image_file %}
+            <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" class="img-fluid" style="max-height: 140px; object-fit: contain;">
+            {% else %}
+            <span class="text-danger small">Image Missing</span>
+            {% endif %}
+          </div>
+
+          <div class="mb-2">
+            <span class="badge bg-secondary-subtle text-secondary border small">{{ crop.get_quality_status_display }}</span>
+            <small class="text-muted d-block text-xs mt-1">Sharpness: {{ crop.sharpness_score }} | Contrast: {{ crop.contrast_score }}</small>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Pattern Classification</label>
+            <select name="pattern_{{ crop.finger }}" class="form-select form-select-sm">
+              <option value="ARCH" {% if crop.pattern == 'ARCH' %}selected{% endif %}>Arch</option>
+              <option value="LOOP" {% if crop.pattern == 'LOOP' %}selected{% endif %}>Loop</option>
+              <option value="WHORL" {% if crop.pattern == 'WHORL' %}selected{% endif %}>Whorl</option>
+              <option value="UNCLEAR" {% if crop.pattern == 'UNCLEAR' %}selected{% endif %}>Unclear / Unclassifiable</option>
+              <option value="NOT_CAPTURED" {% if crop.pattern == 'NOT_CAPTURED' %}selected{% endif %}>Not captured</option>
+            </select>
+          </div>
+
+          <div>
+            <input type="text" name="notes_{{ crop.finger }}" value="{{ crop.staff_notes }}" class="form-control form-control-sm" placeholder="Notes (optional)">
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+    <a href="{% url 'assessments:detail' assessment.reference %}" class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-success px-4">Save Classifications &amp; Mark Reviewed &rarr;</button>
+  </div>
+</form>
+{% endblock %}

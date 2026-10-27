@@ -60,6 +60,11 @@
       {% include "components/icon.html" with name="applications" class="nav-icon" %}
       <span class="nav-text">Applications &amp; Admissions</span>
     </a>
+    <a class="nav-item {% if request.resolver_match.app_name == 'assessments' %}selected{% endif %}"
+       href="{% url 'assessments:dashboard' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Fingerprint Assessments">
+      {% include "components/icon.html" with name="leads" class="nav-icon" %}
+      <span class="nav-text">Assessments</span>
+    </a>
   </div>
 
   {% if can_manage_employees %}

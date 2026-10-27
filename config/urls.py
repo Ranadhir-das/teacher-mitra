@@ -22,6 +22,7 @@ urlpatterns = [
     path("leads/", include("apps.leads.urls")),
     path("partners/", include("apps.partners.urls")),
     path("partner/", include("apps.partners.portal_urls")),
+    path("assessments/", include("apps.assessments.urls")),
     path("students/", lead_list, {"students": True}, name="students"),
     path("", landing, name="landing"),
     path("", include("apps.dashboard.urls")),
