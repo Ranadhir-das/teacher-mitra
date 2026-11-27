@@ -264,6 +264,13 @@ class FingerprintCrop(models.Model):
         UNCLEAR = "UNCLEAR", "Unclear / Unclassifiable"
         NOT_CAPTURED = "NOT_CAPTURED", "Not captured"
 
+    class ReviewState(models.TextChoices):
+        NOT_CAPTURED = "NOT_CAPTURED", "Not captured / Missing"
+        AWAITING_REVIEW = "AWAITING_REVIEW", "Captured — Awaiting review"
+        CLASSIFIED = "CLASSIFIED", "Reviewed & Classified (Arch / Loop / Whorl)"
+        CONFIRMED_UNCLASSIFIABLE = "CONFIRMED_UNCLASSIFIABLE", "Reviewed — Confirmed Unclassifiable"
+        REJECTED_QUALITY = "REJECTED_QUALITY", "Rejected — Insufficient image quality"
+
     sheet = models.ForeignKey(FingerprintSheet, on_delete=models.CASCADE, related_name="crops")
     assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="crops")
     finger = models.CharField(max_length=16, choices=Finger.choices, db_index=True)
@@ -303,6 +310,48 @@ class FingerprintCrop(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["sheet", "finger"], name="unique_finger_per_sheet"),
         ]
+
+    @property
+    def is_reviewed(self) -> bool:
+        """Whether a human assessor has completed review on this impression."""
+        return bool(self.reviewed_at is not None or self.reviewed_by_id is not None)
+
+    @property
+    def review_state(self) -> str:
+        """
+        Canonical fingerprint review state separating review completion from pattern classification:
+        1. NOT_CAPTURED: Missing/blank crop or explicitly marked NOT_CAPTURED.
+        2. AWAITING_REVIEW: Image captured/processed by pipeline, awaiting human review.
+        3. REJECTED_QUALITY: Reviewed as unclassifiable due to degraded image quality
+           (BLURRED, LOW_CONTRAST, SMUDGED, PARTIAL) or explicitly flagged as quality-rejected.
+        4. CLASSIFIED: Human-reviewed and assigned ARCH, LOOP, or WHORL.
+        5. CONFIRMED_UNCLASSIFIABLE: Human-reviewed and confirmed UNCLEAR / Unclassifiable.
+        """
+        if (
+            self.pattern == self.PatternClassification.NOT_CAPTURED
+            or self.quality_status == self.QualityStatus.MISSING
+        ):
+            return self.ReviewState.NOT_CAPTURED
+
+        if not self.is_reviewed:
+            return self.ReviewState.AWAITING_REVIEW
+
+        if self.pattern in (
+            self.PatternClassification.ARCH,
+            self.PatternClassification.LOOP,
+            self.PatternClassification.WHORL,
+        ):
+            return self.ReviewState.CLASSIFIED
+
+        if self.quality_status in (
+            self.QualityStatus.BLURRED,
+            self.QualityStatus.LOW_CONTRAST,
+            self.QualityStatus.SMUDGED,
+            self.QualityStatus.PARTIAL,
+        ) or "REJECTED_QUALITY" in (self.quality_flags or []):
+            return self.ReviewState.REJECTED_QUALITY
+
+        return self.ReviewState.CONFIRMED_UNCLASSIFIABLE
 
     def __str__(self):
         return f"{self.assessment.reference} - {self.get_finger_display()} ({self.get_pattern_display()})"
@@ -345,3 +394,118 @@ class AssessmentAuditEvent(models.Model):
 
     def __str__(self):
         return f"{self.action} on {self.assessment.reference} by {self.actor}"
+
+
+class AssessmentQuestionnaire(models.Model):
+    """
+    Student assessment questionnaire capturing structured educational, behavioural,
+    learning preference, personality reflection, and career exploration responses.
+    Maintained independently of biometric fingerprint collections.
+    Versioned to preserve historical results.
+    """
+    class RespondentType(models.TextChoices):
+        STUDENT = "STUDENT", "Student Self-Report"
+        PARENT = "PARENT", "Parent / Guardian"
+        COUNSELLOR = "COUNSELLOR", "Certified Counsellor"
+        COMBINED = "COMBINED", "Collaborative Intake"
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "In Progress / Draft"
+        PARTIAL = "PARTIAL", "Partially Completed"
+        COMPLETED = "COMPLETED", "Completed"
+
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="questionnaires")
+    version = models.PositiveIntegerField(default=1)
+    respondent_type = models.CharField(max_length=24, choices=RespondentType.choices, default=RespondentType.COMBINED)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+
+    # Category A: Personal Interests
+    # favorite_subjects, difficult_subjects, favorite_activities, hobbies, voluntary_topics, extracurricular_activities
+    personal_interests = models.JSONField(default=dict, blank=True)
+
+    # Category B: Self-Reported Learning Preferences
+    # reading_writing, diagrams_visual, listening_discussion, hands_on_demos, group_work, individual_work, practice_problem_solving (ratings 1-5)
+    learning_preferences = models.JSONField(default=dict, blank=True)
+
+    # Category C: Study Habits
+    # study_schedule, concentration_environment, revision_frequency, note_taking_habits, homework_habits, exam_prep_habits, time_management_difficulties
+    study_habits = models.JSONField(default=dict, blank=True)
+
+    # Category D: Personality Reflection
+    # bird archetype responses (eagle, owl, peacock, dove items) + reflection on: teamwork, independence, decision_making, speaking_in_groups, response_to_challenges, organization, creativity, persistence, asking_for_help
+    personality_reflection = models.JSONField(default=dict, blank=True)
+
+    # Multiple Intelligences exploratory interest ratings (1-5 for linguistic, logical, spatial, kinesthetic, musical, interpersonal, intrapersonal, naturalistic)
+    multiple_intelligences = models.JSONField(default=dict, blank=True)
+
+    # Category E: Career Exploration
+    # career_areas_of_interest, preferred_work_activities, connected_subjects, skills_to_develop, career_concerns_questions
+    career_exploration = models.JSONField(default=dict, blank=True)
+
+    # Category F: Parent/Guardian Observations
+    # observed_interests, observed_strengths, development_areas, preferred_support_methods, parent_goals
+    parent_observations = models.JSONField(default=dict, blank=True)
+
+    # Category G: Counsellor Observations
+    # interview_notes, observed_engagement, student_goals, recommendations, follow_up_requirements
+    counsellor_observations = models.JSONField(default=dict, blank=True)
+
+    # Calculated summary metrics cached for fast report generation
+    calculated_metrics = models.JSONField(default=dict, blank=True)
+    scoring_version = models.CharField(max_length=16, default="1.0")
+
+    completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="completed_questionnaires",
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-version", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["assessment", "version"], name="unique_questionnaire_version_per_assessment"),
+        ]
+
+    def __str__(self):
+        return f"Questionnaire v{self.version} ({self.get_respondent_type_display()}) for {self.assessment.reference}"
+
+
+class PersonalDevelopmentGoal(models.Model):
+    """
+    Structured 30-day, 90-day, and 180-day personal development milestones
+    linked to an assessment.
+    """
+    class Timeframe(models.TextChoices):
+        DAYS_30 = "30_DAYS", "Next 30 Days (Foundation)"
+        DAYS_90 = "90_DAYS", "Next 90 Days (Consolidation)"
+        DAYS_180 = "180_DAYS", "Next 180 Days (Exploration / Strategic Alignment)"
+
+    class Status(models.TextChoices):
+        NOT_STARTED = "NOT_STARTED", "Not Started"
+        IN_PROGRESS = "IN_PROGRESS", "In Progress"
+        COMPLETED = "COMPLETED", "Completed"
+        DEFERRED = "DEFERRED", "Deferred"
+
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="development_goals")
+    timeframe = models.CharField(max_length=20, choices=Timeframe.choices, default=Timeframe.DAYS_30, db_index=True)
+    goal_title = models.CharField(max_length=200)
+    why_it_matters = models.TextField()
+    action_steps = models.TextField(help_text="Concrete sequential action steps")
+    support_needed = models.CharField(max_length=255, blank=True)
+    target_date = models.DateField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PROGRESS, db_index=True)
+    review_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["timeframe", "target_date", "-created_at"]
+
+    def __str__(self):
+        return f"[{self.get_timeframe_display()}] {self.goal_title} ({self.assessment.reference})"
+

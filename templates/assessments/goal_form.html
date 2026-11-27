@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} &middot; {{ assessment.student_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'assessments:detail' assessment.reference %}">&larr; Back to Assessment ({{ assessment.reference }})</a>
+</nav>
+
+<div class="page-heading mb-4">
+  <div>
+    <span class="eyebrow">Personal Educational Development Plan</span>
+    <h1>{{ title }}</h1>
+    <p class="text-muted">
+      Candidate: <strong>{{ assessment.student_name }}</strong> ({{ assessment.reference }}) &middot;
+      Centre: {{ assessment.centre.name }}
+    </p>
+  </div>
+</div>
+
+<div class="card shadow-sm p-4 col-lg-8">
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="mb-3">
+      <label class="form-label fw-bold">{{ form.timeframe.label }}</label>
+      {{ form.timeframe }}
+      <small class="text-muted">Phase 1: Foundation (30 Days) &middot; Phase 2: Consolidation (90 Days) &middot; Phase 3: Strategic Alignment (180 Days)</small>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-bold">{{ form.goal_title.label }}</label>
+      {{ form.goal_title }}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-bold">{{ form.why_it_matters.label }}</label>
+      {{ form.why_it_matters }}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-bold">{{ form.action_steps.label }}</label>
+      {{ form.action_steps }}
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label fw-bold">{{ form.support_needed.label }}</label>
+        {{ form.support_needed }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-bold">{{ form.target_date.label }}</label>
+        {{ form.target_date }}
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <label class="form-label fw-bold">{{ form.status.label }}</label>
+        {{ form.status }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-bold">{{ form.review_notes.label }}</label>
+        {{ form.review_notes }}
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between">
+      <a href="{% url 'assessments:detail' assessment.reference %}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary px-4 fw-bold">Save Goal Milestone</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

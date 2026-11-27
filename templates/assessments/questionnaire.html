@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+
+{% block title %}Questionnaire &middot; {{ assessment.student_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'assessments:detail' assessment.reference %}">&larr; Back to Assessment ({{ assessment.reference }})</a>
+</nav>
+
+<div class="page-heading mb-4">
+  <div>
+    <span class="eyebrow">Student Potential, Personality &amp; Educational Assessment</span>
+    <h1>Student Assessment Questionnaire</h1>
+    <p class="text-muted">
+      Candidate: <strong>{{ assessment.student_name }}</strong> ({{ assessment.reference }}) &middot;
+      Centre: {{ assessment.centre.name }} &middot;
+      Version: <strong>v{{ instance.version }}</strong>
+    </p>
+  </div>
+</div>
+
+<div class="alert alert-info border-info-subtle mb-4">
+  <strong>Scientific Integrity &amp; Informed Reflection Notice:</strong>
+  This questionnaire collects self-reported learning preferences, study habits, personal interests, and behavioural reflections.
+  Responses are strictly educational self-assessments and are <strong>never</strong> derived from or linked to biometric fingerprint measurements.
+  Optional questions may be left blank (unanswered items are recorded as unassessed, not zero).
+</div>
+
+<form method="post" class="card shadow-sm p-4">
+  {% csrf_token %}
+
+  <div class="row g-3 mb-4 p-3 bg-light rounded border">
+    <div class="col-md-6">
+      <label class="form-label fw-bold">{{ form.respondent_type.label }}</label>
+      {{ form.respondent_type }}
+      <small class="text-muted">Indicate who is completing or contributing to this intake record.</small>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-bold">{{ form.status.label }}</label>
+      {{ form.status }}
+      <small class="text-muted">Save as 'In Progress / Draft' or finalize as 'Completed'.</small>
+    </div>
+  </div>
+
+  {# Accordion Sections #}
+  <div class="accordion mb-4" id="questionnaireAccordion">
+
+    {# Section A: Personal Interests #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingA">
+        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseA">
+          <strong>A. Personal Interests &amp; Academic Exploration</strong>
+        </button>
+      </h2>
+      <div id="collapseA" class="accordion-collapse collapse show">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.favorite_subjects.label }}</label>
+              {{ form.favorite_subjects }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.difficult_subjects.label }}</label>
+              {{ form.difficult_subjects }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.favorite_activities.label }}</label>
+              {{ form.favorite_activities }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.hobbies.label }}</label>
+              {{ form.hobbies }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.voluntary_topics.label }}</label>
+              {{ form.voluntary_topics }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.extracurricular_activities.label }}</label>
+              {{ form.extracurricular_activities }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Section B: Learning Preferences #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingB">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseB">
+          <strong>B. Self-Reported Learning Preferences (Rate 1 to 5)</strong>
+        </button>
+      </h2>
+      <div id="collapseB" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <p class="text-muted small mb-3">Rate comfort and perceived benefit on a 1 (Low) to 5 (High) scale. These represent flexible study habits, not fixed biological limitations.</p>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_visual.label }}</label>
+              {{ form.pref_visual }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_listening.label }}</label>
+              {{ form.pref_listening }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_reading.label }}</label>
+              {{ form.pref_reading }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_hands_on.label }}</label>
+              {{ form.pref_hands_on }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_individual.label }}</label>
+              {{ form.pref_individual }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_collaborative.label }}</label>
+              {{ form.pref_collaborative }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.pref_practice.label }}</label>
+              {{ form.pref_practice }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Section C: Study Habits #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingC">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseC">
+          <strong>C. Study Habits, Pacing &amp; Environment</strong>
+        </button>
+      </h2>
+      <div id="collapseC" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.study_schedule.label }}</label>
+              {{ form.study_schedule }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.concentration_environment.label }}</label>
+              {{ form.concentration_environment }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.revision_frequency.label }}</label>
+              {{ form.revision_frequency }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.note_taking_habits.label }}</label>
+              {{ form.note_taking_habits }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.homework_habits.label }}</label>
+              {{ form.homework_habits }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.exam_prep_habits.label }}</label>
+              {{ form.exam_prep_habits }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">{{ form.time_management_difficulties.label }}</label>
+              {{ form.time_management_difficulties }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Section D: Personality Reflection & Bird Archetypes #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingD">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseD">
+          <strong>D. Personality Reflection &amp; Bird Archetypes (Eagle, Owl, Peacock, Dove)</strong>
+        </button>
+      </h2>
+      <div id="collapseD" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="alert alert-warning border-warning-subtle mb-3 small">
+            <strong>Reflection Aid:</strong> The four archetypes (Eagle, Owl, Peacock, Dove) are descriptive reflection aids to promote student self-awareness. They are not clinical diagnoses or fixed destinies.
+          </div>
+          <h5 class="mb-3 text-primary">Archetype Self-Rating (1 to 5)</h5>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ form.eagle_score.label }}</label>
+              {{ form.eagle_score }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ form.owl_score.label }}</label>
+              {{ form.owl_score }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ form.peacock_score.label }}</label>
+              {{ form.peacock_score }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ form.dove_score.label }}</label>
+              {{ form.dove_score }}
+            </div>
+          </div>
+
+          <h5 class="mb-3 text-primary">Behavioural Reflection</h5>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_teamwork.label }}</label>
+              {{ form.reflection_teamwork }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_independence.label }}</label>
+              {{ form.reflection_independence }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_decision_making.label }}</label>
+              {{ form.reflection_decision_making }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_speaking_in_groups.label }}</label>
+              {{ form.reflection_speaking_in_groups }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_response_to_challenges.label }}</label>
+              {{ form.reflection_response_to_challenges }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_organization.label }}</label>
+              {{ form.reflection_organization }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_creativity.label }}</label>
+              {{ form.reflection_creativity }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_persistence.label }}</label>
+              {{ form.reflection_persistence }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">{{ form.reflection_asking_for_help.label }}</label>
+              {{ form.reflection_asking_for_help }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Multiple Intelligences #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingMI">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMI">
+          <strong>Multiple Intelligences Exploratory Survey (Rate 1 to 5)</strong>
+        </button>
+      </h2>
+      <div id="collapseMI" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <p class="text-muted small mb-3">Self-reported engagement across Howard Gardner's 8 domains. This is strictly an exploratory activity-interest indicator, not an IQ score.</p>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_linguistic.label }}</label>
+              {{ form.mi_linguistic }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_logical_mathematical.label }}</label>
+              {{ form.mi_logical_mathematical }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_visual_spatial.label }}</label>
+              {{ form.mi_visual_spatial }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_bodily_kinesthetic.label }}</label>
+              {{ form.mi_bodily_kinesthetic }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_musical.label }}</label>
+              {{ form.mi_musical }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_interpersonal.label }}</label>
+              {{ form.mi_interpersonal }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_intrapersonal.label }}</label>
+              {{ form.mi_intrapersonal }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ form.mi_naturalistic.label }}</label>
+              {{ form.mi_naturalistic }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Section E: Career Exploration #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingE">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseE">
+          <strong>E. Career Exploration &amp; Future Goals</strong>
+        </button>
+      </h2>
+      <div id="collapseE" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.career_areas_of_interest.label }}</label>
+              {{ form.career_areas_of_interest }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.preferred_work_activities.label }}</label>
+              {{ form.preferred_work_activities }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.connected_subjects.label }}</label>
+              {{ form.connected_subjects }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.skills_to_develop.label }}</label>
+              {{ form.skills_to_develop }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">{{ form.career_concerns_questions.label }}</label>
+              {{ form.career_concerns_questions }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Section F: Parent Observations #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingF">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseF">
+          <strong>F. Parent / Guardian Observations</strong>
+        </button>
+      </h2>
+      <div id="collapseF" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.parent_observed_interests.label }}</label>
+              {{ form.parent_observed_interests }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.parent_observed_strengths.label }}</label>
+              {{ form.parent_observed_strengths }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.parent_development_areas.label }}</label>
+              {{ form.parent_development_areas }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.parent_preferred_support_methods.label }}</label>
+              {{ form.parent_preferred_support_methods }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">{{ form.parent_goals.label }}</label>
+              {{ form.parent_goals }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Section G: Counsellor Observations #}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingG">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseG">
+          <strong>G. Certified Counsellor Observations &amp; Intake Dialogue</strong>
+        </button>
+      </h2>
+      <div id="collapseG" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.counsellor_interview_notes.label }}</label>
+              {{ form.counsellor_interview_notes }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.counsellor_observed_engagement.label }}</label>
+              {{ form.counsellor_observed_engagement }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.counsellor_student_goals.label }}</label>
+              {{ form.counsellor_student_goals }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.counsellor_recommendations.label }}</label>
+              {{ form.counsellor_recommendations }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">{{ form.counsellor_follow_up.label }}</label>
+              {{ form.counsellor_follow_up }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center">
+    <a href="{% url 'assessments:detail' assessment.reference %}" class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-primary px-4 fw-bold">
+      Save Questionnaire Responses
+    </button>
+  </div>
+</form>
+{% endblock %}
+

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Biometric Consent &middot; {{ assessment.student_name }} &middot; {{ assessment.reference }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'assessments:detail' assessment.reference %}">&larr; Back to Assessment Details</a>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">BIOMETRIC CONSENT REVIEW &middot; {{ assessment.centre.name }}</span>
+    <h1>Review &amp; Record Biometric Consent</h1>
+    <p>Student: <strong>{{ assessment.student_name }}</strong> (Ref: <span class="font-monospace">{{ assessment.reference }}</span>) &middot; Centre: {{ assessment.centre.name }} ({{ assessment.centre.code }})</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  {# Left Column: Disclosures and Information #}
+  <div class="col-lg-5">
+    {# Current Status Card #}
+    <div class="panel mb-4">
+      <h3 class="h5 fw-bold mb-3">Current Consent State</h3>
+      <dl class="detail-grid">
+        <div>
+          <dt>Status</dt>
+          <dd>
+            {% if assessment.consent_status == 'GRANTED' %}
+            <span class="badge bg-success text-white fs-6">Consent Granted &amp; Verified</span>
+            {% elif assessment.consent_status == 'REVOKED' %}
+            <span class="badge bg-danger text-white fs-6">Consent Revoked</span>
+            {% else %}
+            <span class="badge bg-warning text-dark fs-6">Consent Pending</span>
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>Lifecycle Status</dt>
+          <dd><span class="badge bg-secondary">{{ assessment.get_status_display }}</span></dd>
+        </div>
+        {% if assessment.consent_recorded_at %}
+        <div>
+          <dt>Last Recorded At</dt>
+          <dd>{{ assessment.consent_recorded_at|date:"d M Y H:i" }}</dd>
+        </div>
+        <div>
+          <dt>Last Recorded By</dt>
+          <dd>{{ assessment.consent_recorded_by.name|default:assessment.consent_recorded_by.email }}</dd>
+        </div>
+        {% endif %}
+      </dl>
+
+      {% if assessment.consent_notes %}
+      <hr>
+      <h4 class="h6 fw-bold text-muted">Existing Verification Record</h4>
+      <div class="p-2 bg-light rounded small text-muted font-monospace" style="white-space: pre-line;">{{ assessment.consent_notes }}</div>
+      {% endif %}
+    </div>
+
+    {# Student / Guardian Identity Summary #}
+    <div class="panel mb-4">
+      <h3 class="h5 fw-bold mb-3">Student &amp; Identity Verification</h3>
+      <dl class="detail-grid">
+        <div>
+          <dt>Full Name</dt>
+          <dd>{{ assessment.student_name }}</dd>
+        </div>
+        <div>
+          <dt>Date of Birth</dt>
+          <dd>{{ assessment.date_of_birth|date:"d M Y" }} (Age: {{ assessment.age }} yrs)</dd>
+        </div>
+        <div>
+          <dt>Minor Status</dt>
+          <dd>
+            {% if assessment.is_minor %}
+            <span class="badge bg-warning-subtle text-warning border border-warning">Minor (&lt; 18 years)</span>
+            <small class="text-muted d-block mt-1">Requires parent or legal guardian consent.</small>
+            {% else %}
+            <span class="badge bg-info-subtle text-info border border-info">Adult (18+ years)</span>
+            <small class="text-muted d-block mt-1">Candidate may provide self-consent.</small>
+            {% endif %}
+          </dd>
+        </div>
+      </dl>
+
+      {% if assessment.is_minor %}
+      <hr>
+      <h4 class="h6 fw-bold text-muted">Guardian Information</h4>
+      <dl class="detail-grid">
+        <div>
+          <dt>Guardian Name</dt>
+          <dd>{{ assessment.guardian_name|default:'—' }}</dd>
+        </div>
+        <div>
+          <dt>Relationship</dt>
+          <dd>{{ assessment.guardian_relationship|default:'—' }}</dd>
+        </div>
+        <div>
+          <dt>Guardian Phone</dt>
+          <dd>{{ assessment.guardian_phone|default:'—' }}</dd>
+        </div>
+        <div>
+          <dt>Guardian Email</dt>
+          <dd>{{ assessment.guardian_email|default:'—' }}</dd>
+        </div>
+      </dl>
+      {% endif %}
+    </div>
+
+    {# Legal and Scientific Disclosure #}
+    <div class="panel mb-4 border-warning">
+      <h3 class="h5 fw-bold text-danger mb-2">Legal &amp; Scientific Limitations</h3>
+      <p class="small text-muted mb-2">
+        Fingerprint dermatoglyphic patterns are permanent morphological biological skin features.
+      </p>
+      <ul class="small text-muted ps-3 mb-2">
+        <li>Fingerprints <strong>do not</strong> measure, determine, or predict IQ, cognitive aptitude, personality traits, brain hemisphere dominance, or career destiny.</li>
+        <li>TeacherMitra uses pattern classification solely as a descriptive profiling aid to anchor structured counselling dialogue and exploratory guidance.</li>
+        <li>No medical, psychological, or genetic diagnosis is implied or provided.</li>
+      </ul>
+      <p class="small text-muted mb-0">
+        All educational recommendations are formulated strictly from professional counsellor dialogue and student interests.
+      </p>
+    </div>
+
+    {# Privacy and Data Protection #}
+    <div class="panel">
+      <h3 class="h5 fw-bold mb-2">Privacy &amp; Data Rights</h3>
+      <ul class="small text-muted ps-3 mb-0">
+        <li><strong>Restricted Storage:</strong> Scans, cropped prints, and generated PDF reports are stored in private document storage with tenant centre isolation. No public URLs are ever issued.</li>
+        <li><strong>Purpose Limitation:</strong> Biometric data is used strictly for the requested educational assessment. It is never sold, shared, or used for third-party tracking.</li>
+        <li><strong>Voluntary &amp; Revocable:</strong> Consent is completely voluntary. Consent may be revoked at any time by the student or guardian, which immediately locks all sheets, images, and reports.</li>
+      </ul>
+    </div>
+  </div>
+
+  {# Right Column: Consent Decision Form #}
+  <div class="col-lg-7">
+    <div class="panel">
+      <h3 class="h4 fw-bold mb-2">Record Consent Decision</h3>
+      <p class="text-muted small mb-4">
+        Review the candidate's documentation, verify their identity, and record the verified decision below.
+        Consent must never be preselected or assumed.
+      </p>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger mb-4">
+          {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        {# Decision Field #}
+        <div class="mb-4 p-3 bg-light rounded border">
+          <label class="form-label fw-bold" for="{{ form.decision.id_for_label }}">
+            Consent Decision / Outcome <span class="text-danger">*</span>
+          </label>
+          {{ form.decision }}
+          {% if form.decision.errors %}
+          <div class="text-danger small mt-1">{{ form.decision.errors }}</div>
+          {% endif %}
+          <small class="text-muted d-block mt-1">
+            Select <strong>Grant Consent</strong> if informed written/in-person consent is verified. Select <strong>Decline / Revoke Consent</strong> if consent is withheld, refused, or withdrawn.
+          </small>
+        </div>
+
+        {# Consenting Party #}
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="{{ form.consenting_party.id_for_label }}">
+              Consenting Person <span class="text-danger">*</span>
+            </label>
+            {{ form.consenting_party }}
+            {% if form.consenting_party.errors %}
+            <div class="text-danger small mt-1">{{ form.consenting_party.errors }}</div>
+            {% endif %}
+            <small class="text-muted d-block mt-1">For minors, consent must be given by parent/guardian.</small>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="{{ form.consenting_party_name.id_for_label }}">
+              Full Name of Consenting Person <span class="text-danger">*</span>
+            </label>
+            {{ form.consenting_party_name }}
+            {% if form.consenting_party_name.errors %}
+            <div class="text-danger small mt-1">{{ form.consenting_party_name.errors }}</div>
+            {% endif %}
+            <small class="text-muted d-block mt-1">Legal name of the individual providing consent.</small>
+          </div>
+        </div>
+
+        {# Verification Method #}
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="{{ form.consent_method.id_for_label }}">
+            Verification / Collection Method <span class="text-danger">*</span>
+          </label>
+          {{ form.consent_method }}
+          {% if form.consent_method.errors %}
+          <div class="text-danger small mt-1">{{ form.consent_method.errors }}</div>
+          {% endif %}
+        </div>
+
+        {# Notes / Document Reference #}
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="{{ form.notes.id_for_label }}">
+            Verification Notes &amp; Evidence Reference
+          </label>
+          {{ form.notes }}
+          {% if form.notes.errors %}
+          <div class="text-danger small mt-1">{{ form.notes.errors }}</div>
+          {% endif %}
+          <small class="text-muted d-block mt-1">
+            Physical consent form serial number, storage location, identity document verified, or reason for decline/revocation.
+          </small>
+        </div>
+
+        {# Recording Actor / Timestamp Disclosure #}
+        <div class="p-3 mb-4 rounded border bg-light">
+          <div class="small text-muted">
+            <span class="d-block fw-semibold text-dark mb-1">Recording Staff Verification</span>
+            <span>Recorded by: <strong>{{ request.user.name|default:request.user.email }}</strong> ({{ request.user.get_role_display }})</span>
+            <span class="d-block mt-1 text-xs">An immutable audit event with your user ID and timestamp will be logged upon submission.</span>
+          </div>
+        </div>
+
+        {# Confirmation Checkbox #}
+        <div class="p-3 mb-4 rounded border bg-light">
+          <div class="form-check">
+            {{ form.confirmation }}
+            <label class="form-check-label small fw-semibold text-dark" for="{{ form.confirmation.id_for_label }}">
+              {{ form.confirmation.label }}
+            </label>
+          </div>
+          {% if form.confirmation.errors %}
+          <div class="text-danger small mt-1">{{ form.confirmation.errors }}</div>
+          {% endif %}
+        </div>
+
+        {# Action Buttons #}
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+          <a href="{% url 'assessments:detail' assessment.reference %}" class="btn btn-outline-secondary">
+            Cancel
+          </a>
+          <button type="submit" class="btn btn-primary px-4">
+            Record Consent Decision &rarr;
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

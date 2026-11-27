@@ -15,6 +15,30 @@
   </div>
 
   <div class="d-flex gap-2">
+    {% if can_record_consent %}
+      {% if assessment.consent_status == 'GRANTED' %}
+      <a href="{% url 'assessments:consent_review' assessment.reference %}" class="btn btn-outline-secondary">
+        {% include "components/icon.html" with name="leads" class="nav-icon" %}
+        Consent Record
+      </a>
+      {% elif assessment.consent_status == 'REVOKED' %}
+      <a href="{% url 'assessments:consent_review' assessment.reference %}" class="btn btn-outline-danger">
+        {% include "components/icon.html" with name="leads" class="nav-icon" %}
+        Review Revoked Consent
+      </a>
+      {% else %}
+      <a href="{% url 'assessments:consent_review' assessment.reference %}" class="btn btn-warning text-dark fw-semibold">
+        {% include "components/icon.html" with name="check" class="nav-icon" %}
+        Review / Record Consent
+      </a>
+      {% endif %}
+    {% endif %}
+
+    <a href="{% url 'assessments:questionnaire_edit' assessment.reference %}" class="btn btn-outline-primary">
+      {% include "components/icon.html" with name="leads" class="nav-icon" %}
+      {% if latest_questionnaire %}Questionnaire (v{{ latest_questionnaire.version }}){% else %}Intake Questionnaire{% endif %}
+    </a>
+
     {% if consent_granted %}
     <a href="{% url 'assessments:print_sheet' assessment.reference %}" target="_blank" class="btn btn-outline-secondary">
       {% include "components/icon.html" with name="leads" class="nav-icon" %}
@@ -73,7 +97,7 @@
 </div>
 
 {% if not consent_granted %}
-<div class="alert {% if assessment.consent_status == 'REVOKED' %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center mb-4" role="alert">
+<div class="alert {% if assessment.consent_status == 'REVOKED' %}alert-danger{% else %}alert-warning{% endif %} d-flex flex-column gap-2 mb-4" role="alert">
   <div>
     {% if assessment.consent_status == 'REVOKED' %}
     <strong>Biometric Consent Revoked:</strong> The candidate or guardian has revoked consent for biometric processing. All fingerprint impressions, raw collection sheets, and generated assessment reports are locked and inaccessible.
@@ -81,6 +105,17 @@
     <strong>Biometric Consent Pending:</strong> Biometric processing consent has not been granted. Fingerprint sheet printing, upload, processing, review, and report generation cannot proceed until consent is granted.
     {% endif %}
   </div>
+  {% if can_record_consent %}
+  <div>
+    <a href="{% url 'assessments:consent_review' assessment.reference %}" class="btn btn-sm {% if assessment.consent_status == 'REVOKED' %}btn-outline-danger{% else %}btn-warning text-dark fw-bold{% endif %}">
+      Review and Record Consent Decision &rarr;
+    </a>
+  </div>
+  {% else %}
+  <div class="text-muted small">
+    You do not have permission to record consent for this assessment centre.
+  </div>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -151,14 +186,113 @@
             <span class="fw-bold">Version {{ rep.version }}.0</span>
             <small class="text-muted d-block">Generated on {{ rep.generated_at|date:"d M Y H:i" }} by {{ rep.generated_by.name }}</small>
           </div>
-          <a href="{% url 'assessments:report_download' assessment.reference rep.version %}" target="_blank" class="btn btn-sm btn-outline-primary">
-            Download PDF &rarr;
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-primary dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span>Download PDF</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en" target="_blank">
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">EN</span>
+                  <span>Download PDF — English</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn" target="_blank">
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">BN</span>
+                  <span>PDF ডাউনলোড করুন — বাংলা</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted small">No reports compiled yet. Complete fingerprint review to generate the final multi-page PDF report.</p>
+      {% endif %}
+    </div>
+
+    {# Educational Questionnaire & Profile Card #}
+    <div class="panel mb-4">
+      <div class="section-heading mb-3 d-flex justify-content-between align-items-center">
+        <h2>Student Questionnaire &amp; Reflection</h2>
+        <a href="{% url 'assessments:questionnaire_edit' assessment.reference %}" class="btn btn-sm btn-outline-primary">
+          {% if latest_questionnaire %}Edit Responses{% else %}Start Questionnaire{% endif %}
+        </a>
+      </div>
+
+      {% if latest_questionnaire %}
+      <div class="p-3 bg-light rounded border mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <span class="badge {% if latest_questionnaire.status == 'COMPLETED' %}bg-success{% else %}bg-warning text-dark{% endif %} me-2">
+              {{ latest_questionnaire.get_status_display }}
+            </span>
+            <span class="fw-bold">Version {{ latest_questionnaire.version }}.0</span>
+            <small class="text-muted ms-2">({{ latest_questionnaire.get_respondent_type_display }})</small>
+          </div>
+          {% if latest_questionnaire.completed_at %}
+          <small class="text-muted">Completed {{ latest_questionnaire.completed_at|date:"d M Y" }}</small>
+          {% endif %}
+        </div>
+
+        {% if latest_questionnaire.calculated_metrics.archetype and latest_questionnaire.calculated_metrics.archetype.status == 'COMPLETED' %}
+        <div class="mt-3 p-2 bg-white rounded border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold text-primary">Bird Personality Archetype Profile:</span>
+            <span class="badge bg-primary">{{ latest_questionnaire.calculated_metrics.archetype.profile_label }}</span>
+          </div>
+          <p class="text-muted small mb-2">{{ latest_questionnaire.calculated_metrics.archetype.summary }}</p>
+          <div class="d-flex gap-2 flex-wrap">
+            {% for bird, pct in latest_questionnaire.calculated_metrics.archetype.scores.items %}
+            <span class="badge bg-light text-dark border">
+              {{ bird|title }}: <strong>{{ pct }}%</strong>
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="empty-state text-center py-3">
+        <p class="text-muted mb-2">No educational questionnaire recorded yet.</p>
+        <a href="{% url 'assessments:questionnaire_edit' assessment.reference %}" class="btn btn-sm btn-primary">
+          Complete Questionnaire &rarr;
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Personal Development Goals (30 / 90 / 180 Days) #}
+    <div class="panel mb-4">
+      <div class="section-heading mb-3 d-flex justify-content-between align-items-center">
+        <h2>Personal Development Goals</h2>
+        <a href="{% url 'assessments:goal_create' assessment.reference %}" class="btn btn-sm btn-outline-primary">
+          + Add Milestone Goal
+        </a>
+      </div>
+
+      {% if development_goals %}
+      <div class="list-group list-group-flush border rounded">
+        {% for goal in development_goals %}
+        <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <span class="badge bg-secondary-subtle text-secondary border me-2">{{ goal.get_timeframe_display }}</span>
+            <strong class="me-2">{{ goal.goal_title }}</strong>
+            <span class="badge {% if goal.status == 'COMPLETED' %}bg-success{% elif goal.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-light text-dark border{% endif %}">
+              {{ goal.get_status_display }}
+            </span>
+            <small class="text-muted d-block mt-1">Target: {{ goal.target_date|date:"d M Y" }}{% if goal.support_needed %} &middot; Support: {{ goal.support_needed }}{% endif %}</small>
+          </div>
+          <a href="{% url 'assessments:goal_update' assessment.reference goal.pk %}" class="btn btn-xs btn-outline-secondary">
+            Edit
           </a>
         </div>
         {% endfor %}
       </div>
       {% else %}
-      <p class="text-muted small">No reports compiled yet. Complete fingerprint review to generate the final 8-page PDF report.</p>
+      <p class="text-muted small mb-0">No specific 30/90/180-day milestone goals recorded yet. Goals will be synthesized from counsellor recommendations.</p>
       {% endif %}
     </div>
 
@@ -196,6 +330,47 @@
 
   {# Right Column: Profile & Guardian Info #}
   <div class="col-lg-4">
+    {# Biometric Consent Status Card #}
+    <div class="panel mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="mb-0">Biometric Consent</h3>
+        {% if can_record_consent %}
+        <a href="{% url 'assessments:consent_review' assessment.reference %}" class="btn btn-sm btn-outline-primary">
+          {% if consent_granted %}Manage{% else %}Record{% endif %}
+        </a>
+        {% endif %}
+      </div>
+      <dl class="detail-grid">
+        <div>
+          <dt>Consent Status</dt>
+          <dd>
+            {% if assessment.consent_status == 'GRANTED' %}
+            <span class="badge bg-success text-white">Consent Granted</span>
+            {% elif assessment.consent_status == 'REVOKED' %}
+            <span class="badge bg-danger text-white">Consent Revoked</span>
+            {% else %}
+            <span class="badge bg-warning text-dark">Consent Pending</span>
+            {% endif %}
+          </dd>
+        </div>
+        {% if assessment.consent_recorded_at %}
+        <div>
+          <dt>Recorded Date</dt>
+          <dd>{{ assessment.consent_recorded_at|date:"d M Y H:i" }}</dd>
+        </div>
+        <div>
+          <dt>Recorded By</dt>
+          <dd>{{ assessment.consent_recorded_by.name|default:assessment.consent_recorded_by.email }}</dd>
+        </div>
+        {% endif %}
+      </dl>
+      {% if assessment.consent_notes %}
+      <hr class="my-2">
+      <span class="text-muted small d-block fw-semibold mb-1">Verification Details:</span>
+      <div class="p-2 bg-light rounded text-xs text-muted font-monospace" style="white-space: pre-line;">{{ assessment.consent_notes }}</div>
+      {% endif %}
+    </div>
+
     <div class="panel mb-4">
       <h3 class="mb-3">Student Profile</h3>
       <dl class="detail-grid">

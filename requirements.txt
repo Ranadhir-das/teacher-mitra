@@ -8,3 +8,4 @@ psycopg[binary]==3.3.6
 reportlab==5.1.0
 qrcode==8.2
 numpy==2.4.6
+pymupdf==2.0

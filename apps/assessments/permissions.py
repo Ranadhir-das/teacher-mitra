@@ -23,6 +23,27 @@ def can_review_assessments(user):
     ))
 
 
+def can_record_consent(user, assessment=None):
+    """
+    Authorized staff and partner agents can review and record biometric consent:
+    - Internal Super Admins, Admins, and Team Leaders
+    - Internal Counsellors (for internal centres or assigned assessments)
+    - Partner Agents (for assessments belonging to their partner centres)
+    """
+    if not user.is_authenticated or not user.is_active:
+        return False
+
+    if user.role in (User.Role.SUPER_ADMIN, User.Role.ADMIN, User.Role.TEAM_LEADER):
+        return True
+
+    if user.role in (User.Role.COUNSELLOR, User.Role.PARTNER):
+        if assessment is not None:
+            return visible_assessments(user).filter(pk=assessment.pk).exists()
+        return True
+
+    return False
+
+
 def get_user_centres(user):
     """
     Returns AssessmentCentre queryset accessible to the user.

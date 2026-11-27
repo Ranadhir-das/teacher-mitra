@@ -2,6 +2,7 @@ import io
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -15,6 +16,9 @@ from apps.assessments.forms import (
     AssessmentRegistrationForm,
     SheetUploadForm,
     FingerprintReviewForm,
+    AssessmentConsentForm,
+    AssessmentQuestionnaireForm,
+    PersonalDevelopmentGoalForm,
 )
 from apps.assessments.models import (
     Assessment,
@@ -23,16 +27,23 @@ from apps.assessments.models import (
     FingerprintCrop,
     AssessmentReport,
     AssessmentAuditEvent,
+    AssessmentQuestionnaire,
+    PersonalDevelopmentGoal,
 )
 from apps.assessments.permissions import (
     visible_assessments,
     get_user_centres,
     require_assessment_access,
     can_review_assessments,
+    can_record_consent,
 )
 from apps.assessments.services.sheet_generator import generate_printable_sheet
 from apps.assessments.services.image_processing import process_fingerprint_sheet
 from apps.assessments.services.report_generator import generate_assessment_report
+from apps.assessments.services.questionnaire_scoring import (
+    evaluate_questionnaire_results,
+    summarize_fingerprint_review,
+)
 
 
 def _consent_is_granted(assessment):
@@ -200,6 +211,14 @@ def assessment_detail(request, reference):
         reports = assessment.reports.none()
 
     audit_events = assessment.audit_events.all().order_by("-created_at")[:15]
+    latest_questionnaire = assessment.questionnaires.first()
+    questionnaires = assessment.questionnaires.all()
+    development_goals = assessment.development_goals.all()
+    fingerprint_review_summary = summarize_fingerprint_review(list(crops)) if consent_granted else summarize_fingerprint_review([])
+    questionnaire_summary = evaluate_questionnaire_results(
+        latest_questionnaire,
+        fallback_counsellor_notes=assessment.counsellor_observations or "",
+    )
 
     return render(
         request,
@@ -212,7 +231,101 @@ def assessment_detail(request, reference):
             "crops": crops,
             "reports": reports,
             "audit_events": audit_events,
+            "latest_questionnaire": latest_questionnaire,
+            "questionnaires": questionnaires,
+            "development_goals": development_goals,
+            "fingerprint_review_summary": fingerprint_review_summary,
+            "questionnaire_summary": questionnaire_summary,
             "can_review": can_review_assessments(request.user),
+            "can_record_consent": can_record_consent(request.user, assessment),
+        },
+    )
+
+
+@login_required
+def consent_review(request, reference):
+    """
+    Dedicated view for reviewing and recording biometric consent for an assessment.
+    Enforces authentication, role permissions, and assessment centre isolation.
+    """
+    assessment = get_object_or_404(
+        Assessment.objects.select_related("centre", "centre__partner", "created_by", "consent_recorded_by"),
+        reference=reference,
+    )
+    require_assessment_access(request.user, assessment)
+
+    if not can_record_consent(request.user, assessment):
+        raise PermissionDenied("You are not authorized to review or record biometric consent for this assessment.")
+
+    if request.method == "POST":
+        form = AssessmentConsentForm(request.POST, assessment=assessment)
+        if form.is_valid():
+            decision = form.cleaned_data["decision"]
+            consenting_party = form.cleaned_data["consenting_party"]
+            consenting_party_name = form.cleaned_data.get("consenting_party_name", "").strip()
+            consent_method = form.cleaned_data["consent_method"]
+            consent_method_label = dict(AssessmentConsentForm.CONSENT_METHOD_CHOICES).get(consent_method, consent_method)
+            consenting_party_label = dict(AssessmentConsentForm.CONSENTING_PARTY_CHOICES).get(consenting_party, consenting_party)
+            notes = form.cleaned_data.get("notes", "").strip()
+
+            with transaction.atomic():
+                assessment.refresh_from_db()
+                previous_consent = assessment.consent_status
+                previous_status = assessment.status
+
+                formatted_notes = (
+                    f"Consenting Party: {consenting_party_label} ({consenting_party_name or 'N/A'})\n"
+                    f"Method: {consent_method_label}\n"
+                    f"Recorded by: {request.user.name or request.user.email}"
+                )
+                if notes:
+                    formatted_notes += f"\nDetails: {notes}"
+
+                assessment.consent_status = decision
+                assessment.consent_recorded_at = timezone.now()
+                assessment.consent_recorded_by = request.user
+                assessment.consent_notes = formatted_notes
+
+                if decision == Assessment.ConsentStatus.GRANTED:
+                    if assessment.status in (Assessment.Status.DRAFT, Assessment.Status.AWAITING_CONSENT):
+                        assessment.status = Assessment.Status.AWAITING_UPLOAD
+                    action_label = "CONSENT_GRANTED"
+                    success_msg = f"Biometric consent granted and verified for {assessment.student_name}. Fingerprint collection is unlocked."
+                else:  # REVOKED
+                    if assessment.status not in (Assessment.Status.DRAFT, Assessment.Status.AWAITING_CONSENT, Assessment.Status.CANCELLED):
+                        assessment.status = Assessment.Status.AWAITING_CONSENT
+                    action_label = "CONSENT_REVOKED"
+                    success_msg = f"Biometric consent has been recorded as {assessment.get_consent_status_display()} for {assessment.student_name}. Biometric processing is blocked."
+
+                assessment.full_clean()
+                assessment.save()
+
+                AssessmentAuditEvent.objects.create(
+                    assessment=assessment,
+                    actor=request.user,
+                    action=action_label,
+                    previous_state=f"Consent: {previous_consent}, Status: {previous_status}",
+                    new_state=f"Consent: {assessment.consent_status}, Status: {assessment.status}",
+                    notes=(
+                        f"Decision: {assessment.get_consent_status_display()}. "
+                        f"Party: {consenting_party_label} ({consenting_party_name or 'N/A'}). "
+                        f"Method: {consent_method_label}. "
+                        + (f"Details: {notes}" if notes else "")
+                    ),
+                )
+
+            messages.success(request, success_msg)
+            return redirect("assessments:detail", reference=assessment.reference)
+    else:
+        form = AssessmentConsentForm(assessment=assessment)
+
+    return render(
+        request,
+        "assessments/consent.html",
+        {
+            "assessment": assessment,
+            "form": form,
+            "consent_granted": _consent_is_granted(assessment),
         },
     )
 
@@ -346,7 +459,7 @@ def fingerprint_review(request, reference):
         return redirect("assessments:detail", reference=reference)
 
     if request.method == "POST":
-        form = FingerprintReviewForm(request.POST, crops=crops)
+        form = FingerprintReviewForm(request.POST, crops=crops, assessment=assessment)
 
         if form.is_valid():
             with transaction.atomic():
@@ -384,8 +497,19 @@ def fingerprint_review(request, reference):
                         ]
                     )
 
+                # Update reviewer observations and recommendations if provided
+                new_obs = form.cleaned_data.get("counsellor_observations")
+                new_recs = form.cleaned_data.get("recommendations")
+                update_fields = ["status"]
+                if new_obs is not None:
+                    assessment.counsellor_observations = new_obs.strip()
+                    update_fields.append("counsellor_observations")
+                if new_recs is not None:
+                    assessment.recommendations = new_recs.strip()
+                    update_fields.append("recommendations")
+
                 assessment.status = Assessment.Status.REVIEWED
-                assessment.save(update_fields=["status"])
+                assessment.save(update_fields=update_fields)
 
                 AssessmentAuditEvent.objects.create(
                     assessment=assessment,
@@ -404,7 +528,7 @@ def fingerprint_review(request, reference):
                 reference=assessment.reference,
             )
     else:
-        form = FingerprintReviewForm(crops=crops)
+        form = FingerprintReviewForm(crops=crops, assessment=assessment)
 
     return render(
         request,
@@ -452,14 +576,16 @@ def generate_report_view(request, reference):
         last_report = assessment.reports.select_for_update().order_by("-version").first()
         new_version = last_report.version + 1 if last_report else 1
 
-        pdf_content = generate_assessment_report(
+        pdf_content, summary_data = generate_assessment_report(
             assessment,
             report_version=new_version,
+            return_summary=True,
         )
 
         report = AssessmentReport.objects.create(
             assessment=assessment,
             version=new_version,
+            summary_data=summary_data,
             generated_by=request.user,
         )
         report.file.save(
@@ -491,7 +617,7 @@ def generate_report_view(request, reference):
 
 @login_required
 def report_download(request, reference, version):
-    """Stream an access-controlled assessment PDF report."""
+    """Stream an access-controlled bilingual assessment PDF report (English / Bengali)."""
     assessment = get_object_or_404(Assessment, reference=reference)
     if not visible_assessments(request.user).filter(pk=assessment.pk).exists():
         raise Http404("Resource not found.")
@@ -505,21 +631,55 @@ def report_download(request, reference, version):
         version=version,
     )
 
-    if not report.file:
-        raise Http404("Report file not found.")
+    lang = request.GET.get("lang", "en").lower().strip()
+    if lang not in ("en", "bn"):
+        raise Http404("Unsupported language.")
 
-    report.file.seek(0)
-    response = HttpResponse(report.file.read(), content_type="application/pdf")
+    schema_param = request.GET.get("schema", "").strip()
+    if schema_param and schema_param not in ("v2", "v12", "v3_prototype", "v3", "v3_complete"):
+        raise Http404("Unsupported report schema version.")
+
+    if schema_param in ("v3", "v3_complete"):
+        pdf_content = generate_assessment_report(
+            assessment,
+            report_version=version,
+            language=lang,
+            schema_version="v3",
+        )
+    elif schema_param == "v3_prototype":
+        pdf_content = generate_assessment_report(
+            assessment,
+            report_version=version,
+            language=lang,
+            schema_version="v3_prototype",
+        )
+    elif lang == "bn":
+        pdf_content = generate_assessment_report(
+            assessment,
+            report_version=version,
+            language="bn",
+        )
+    else:
+        if report.file:
+            report.file.seek(0)
+            pdf_content = report.file.read()
+        else:
+            pdf_content = generate_assessment_report(
+                assessment,
+                report_version=version,
+                language="en",
+            )
+
+    response = HttpResponse(pdf_content, content_type="application/pdf")
     response["Content-Disposition"] = (
-        f'inline; filename="TeacherMitra_Report_'
-        f'{assessment.reference}_v{version}.pdf"'
+        f'inline; filename="TeacherMitra_Report_{assessment.reference}_{lang.upper()}.pdf"'
     )
 
     AssessmentAuditEvent.objects.create(
         assessment=assessment,
         actor=request.user,
         action="REPORT_DOWNLOADED",
-        notes=f"Downloaded PDF Report v{version}",
+        notes=f"Downloaded {lang.upper()} PDF Report v{version}",
     )
     return response
 
@@ -544,3 +704,128 @@ def crop_image_view(request, crop_id):
 
     crop.image_file.seek(0)
     return HttpResponse(crop.image_file.read(), content_type="image/jpeg")
+
+
+@login_required
+def questionnaire_edit(request, reference):
+    """
+    Dedicated view for creating and updating structured educational questionnaires.
+    Supports versioning, auto-calculates archetype and preference metrics,
+    and logs audit events.
+    """
+    assessment = get_object_or_404(
+        Assessment.objects.select_related("centre", "created_by"),
+        reference=reference,
+    )
+    require_assessment_access(request.user, assessment)
+
+    existing_questionnaire = assessment.questionnaires.first()
+    create_new_version = request.GET.get("new_version") == "1"
+
+    if create_new_version or not existing_questionnaire:
+        current_version = (existing_questionnaire.version + 1) if existing_questionnaire else 1
+        instance = AssessmentQuestionnaire(assessment=assessment, version=current_version)
+    else:
+        instance = existing_questionnaire
+
+    if request.method == "POST":
+        form = AssessmentQuestionnaireForm(request.POST, instance=instance)
+        if form.is_valid():
+            with transaction.atomic():
+                questionnaire = form.save(commit=False)
+                questionnaire.assessment = assessment
+                if questionnaire.status == AssessmentQuestionnaire.Status.COMPLETED:
+                    if not questionnaire.completed_at:
+                        questionnaire.completed_by = request.user
+                        questionnaire.completed_at = timezone.now()
+                else:
+                    questionnaire.completed_by = None
+                    questionnaire.completed_at = None
+                questionnaire.save()
+
+                AssessmentAuditEvent.objects.create(
+                    assessment=assessment,
+                    actor=request.user,
+                    action="QUESTIONNAIRE_UPDATED",
+                    notes=f"Saved Questionnaire v{questionnaire.version} ({questionnaire.get_status_display()})",
+                )
+
+            messages.success(
+                request,
+                f"Questionnaire v{questionnaire.version} saved successfully.",
+            )
+            return redirect("assessments:detail", reference=assessment.reference)
+    else:
+        form = AssessmentQuestionnaireForm(instance=instance)
+
+    return render(
+        request,
+        "assessments/questionnaire.html",
+        {
+            "assessment": assessment,
+            "form": form,
+            "instance": instance,
+            "existing_questionnaire": existing_questionnaire,
+        },
+    )
+
+
+@login_required
+def goal_create(request, reference):
+    """Create a structured 30/90/180-day personal development goal."""
+    assessment = get_object_or_404(Assessment, reference=reference)
+    require_assessment_access(request.user, assessment)
+
+    if request.method == "POST":
+        form = PersonalDevelopmentGoalForm(request.POST)
+        if form.is_valid():
+            goal = form.save(commit=False)
+            goal.assessment = assessment
+            goal.save()
+
+            AssessmentAuditEvent.objects.create(
+                assessment=assessment,
+                actor=request.user,
+                action="DEVELOPMENT_GOAL_CREATED",
+                notes=f"Created [{goal.get_timeframe_display()}] goal: {goal.goal_title}",
+            )
+            messages.success(request, f"Development goal '{goal.goal_title}' created successfully.")
+            return redirect("assessments:detail", reference=assessment.reference)
+    else:
+        form = PersonalDevelopmentGoalForm()
+
+    return render(
+        request,
+        "assessments/goal_form.html",
+        {"assessment": assessment, "form": form, "title": "Add Development Goal"},
+    )
+
+
+@login_required
+def goal_update(request, reference, goal_id):
+    """Update progress or details on an existing development goal."""
+    assessment = get_object_or_404(Assessment, reference=reference)
+    require_assessment_access(request.user, assessment)
+    goal = get_object_or_404(PersonalDevelopmentGoal, pk=goal_id, assessment=assessment)
+
+    if request.method == "POST":
+        form = PersonalDevelopmentGoalForm(request.POST, instance=goal)
+        if form.is_valid():
+            goal = form.save()
+            AssessmentAuditEvent.objects.create(
+                assessment=assessment,
+                actor=request.user,
+                action="DEVELOPMENT_GOAL_UPDATED",
+                notes=f"Updated [{goal.get_timeframe_display()}] goal: {goal.goal_title} ({goal.get_status_display()})",
+            )
+            messages.success(request, f"Goal '{goal.goal_title}' updated successfully.")
+            return redirect("assessments:detail", reference=assessment.reference)
+    else:
+        form = PersonalDevelopmentGoalForm(instance=goal)
+
+    return render(
+        request,
+        "assessments/goal_form.html",
+        {"assessment": assessment, "form": form, "title": f"Update Goal: {goal.goal_title}"},
+    )
+

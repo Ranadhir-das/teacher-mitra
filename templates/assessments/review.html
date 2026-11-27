@@ -124,6 +124,25 @@
     </div>
   </div>
 
+  <div class="panel mb-4">
+    <div class="section-heading mb-3">
+      <h2>Educational Observations &amp; Report Recommendations</h2>
+      <span class="text-muted">Review and refine qualitative findings before issuing the final assessment report</span>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Student Intake Dialogue &amp; Observations</label>
+        <textarea name="counsellor_observations" class="form-control" rows="4" placeholder="Document qualitative discussion, stated interests, and study engagement...">{{ form.counsellor_observations.value|default:assessment.counsellor_observations }}</textarea>
+        <small class="text-muted">Qualitative educator observations and student self-reported preferences.</small>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Educational Recommendations &amp; Guidance Plan</label>
+        <textarea name="recommendations" class="form-control" rows="4" placeholder="Practical study habits and guidance plan (not derived from fingerprints)...">{{ form.recommendations.value|default:assessment.recommendations }}</textarea>
+        <small class="text-muted">Practical study methods, milestone goals, and career exploration next steps.</small>
+      </div>
+    </div>
+  </div>
+
   <div class="d-flex justify-content-between align-items-center pt-3 border-top">
     <a href="{% url 'assessments:detail' assessment.reference %}" class="btn btn-outline-secondary">Cancel</a>
     <button type="submit" class="btn btn-success px-4">Save Classifications &amp; Mark Reviewed &rarr;</button>

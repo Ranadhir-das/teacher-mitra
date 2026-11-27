@@ -39,8 +39,26 @@ jobs:
         run: echo 'DATABASE_URL=postgresql://crm_test:ci-only-not-a-production-password@127.0.0.1:5432/crm_test' >> "$GITHUB_ENV"
       - run: python -m pip install -r requirements-production.txt
       - run: python -m pip check
+      - name: Verify Linux Chromium and PyMuPDF availability (non-root, sandboxed)
+        run: |
+          id
+          which google-chrome chromium chromium-browser || true
+          google-chrome --version || chromium --version || chromium-browser --version
+          python -c "import pymupdf; print('PyMuPDF:', pymupdf.__version__)"
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - name: Run TeacherMitra V3 Linux PDF Release Gate (Completed/Pending EN & BN + Legacy + Consent)
+        env:
+          V3_GATE_OUT_DIR: ${{ runner.temp }}/v3-linux-pdfs-${{ matrix.database }}
+        run: python deploy/scripts/verify_v3_linux_pdf_gate.py
+      - name: Upload Linux V3 PDF verification artifacts
+        if: matrix.database == 'postgres'
+        uses: actions/upload-artifact@v4
+        with:
+          name: teachermitra-v3-linux-pdfs
+          path: ${{ runner.temp }}/v3-linux-pdfs-postgres/*.pdf
+          retention-days: 14
       - run: python manage.py test --noinput
       - name: Production configuration smoke check (no production database connection)
         env:
