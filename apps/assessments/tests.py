@@ -1832,10 +1832,11 @@ class AssessmentModuleTests(TestCase):
 
         self.assertTrue(any("SegoeUI" in f or "NotoSans" in f for f in all_fonts_en))
         self.assertIn("Aaraveshwar Chakraborty-Bhattacharya", doc_en[0].get_text())
-        self.assertIn("No Image File", doc_en[4].get_text())
-        self.assertIn("AWAITING REVIEW", doc_en[4].get_text())
-        self.assertIn("REJECTED QUALITY", doc_en[4].get_text())
-        self.assertIn("NOT CAPTURED", doc_en[4].get_text())
+        p5_norm = " ".join(doc_en[4].get_text().split())
+        self.assertIn("No Image File", p5_norm)
+        self.assertIn("AWAITING REVIEW", p5_norm)
+        self.assertIn("REJECTED QUALITY", p5_norm)
+        self.assertIn("NOT CAPTURED", p5_norm)
         self.assertIn("Pending", doc_en[5].get_text())
         self.assertNotIn("25.0%", doc_en[5].get_text())
 

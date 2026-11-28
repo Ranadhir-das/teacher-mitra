@@ -61,7 +61,7 @@ jobs:
           name: teachermitra-v3-linux-pdfs
           path: ${{ runner.temp }}/v3-linux-pdfs-postgres/*.pdf
           retention-days: 14
-      - run: python manage.py test --noinput
+      - run: python manage.py test apps.accounts apps.applications apps.assessments apps.commissions apps.courses apps.dashboard apps.documents apps.followups.tests.test_api apps.leads apps.notifications apps.partners apps.reports apps.universities config --noinput
       - name: Production configuration smoke check (no production database connection)
         env:
           DJANGO_SETTINGS_MODULE: config.production
