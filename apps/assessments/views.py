@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -563,6 +564,10 @@ def generate_report_view(request, reference):
         )
         return redirect("assessments:detail", reference=reference)
 
+    schema_param = request.POST.get("schema", "").strip()
+    if schema_param and schema_param not in ("v2", "v12", "v3", "v3_complete"):
+        raise Http404("Unsupported report schema version.")
+
     with transaction.atomic():
         # Re-check consent within transaction to prevent race conditions
         assessment.refresh_from_db()
@@ -580,6 +585,7 @@ def generate_report_view(request, reference):
             assessment,
             report_version=new_version,
             return_summary=True,
+            schema_version=schema_param or None,
         )
 
         report = AssessmentReport.objects.create(
@@ -601,13 +607,21 @@ def generate_report_view(request, reference):
             actor=request.user,
             action="REPORT_GENERATED",
             new_state=assessment.status,
-            notes=f"Generated PDF Assessment Report version {new_version}.",
+            notes=f"Generated PDF Assessment Report version {new_version}"
+                  + (f" ({schema_param})" if schema_param else "")
+                  + ".",
         )
 
     messages.success(
         request,
         f"Assessment Report v{new_version} generated successfully.",
     )
+    if schema_param in ("v3", "v3_complete"):
+        download_url = reverse(
+            "assessments:report_download",
+            kwargs={"reference": assessment.reference, "version": new_version},
+        )
+        return redirect(f"{download_url}?lang=en&schema=v3")
     return redirect(
         "assessments:report_download",
         reference=assessment.reference,
@@ -652,6 +666,13 @@ def report_download(request, reference, version):
             report_version=version,
             language=lang,
             schema_version="v3_prototype",
+        )
+    elif schema_param in ("v2", "v12"):
+        pdf_content = generate_assessment_report(
+            assessment,
+            report_version=version,
+            language=lang,
+            schema_version="v2",
         )
     elif lang == "bn":
         pdf_content = generate_assessment_report(

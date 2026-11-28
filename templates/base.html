@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{% block title %}Workspace{% endblock %} &middot; TeacherMitra CRM</title>
+<link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/favicon.png' %}?v=2">
+<link rel="shortcut icon" href="{% static 'img/favicon.ico' %}?v=2">
+<link rel="apple-touch-icon" href="{% static 'img/teachermitra-icon.png' %}?v=2">
 <script src="{% static 'js/theme.js' %}?v=2"></script>
 <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
-<link href="{% static 'css/app.css' %}?v=teachermitra-9" rel="stylesheet">
+<link href="{% static 'css/app.css' %}?v=teachermitra-13" rel="stylesheet">
 {% block extra_head %}{% endblock %}
 </head>
 
@@ -21,111 +24,114 @@
 
 <div class="sidebar-brand-wrap">
   <a class="brand" href="{% url 'dashboard:index' %}">
-    <span class="brand-mark" aria-hidden="true">
-      <span class="brand-mark-letter">TM</span>
+    <span class="brand-mark brand-mark-logo" aria-hidden="true">
+      <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" class="brand-logo-img">
     </span>
     <span class="brand-text">
-      <span class="brand-title">TeacherMitra</span>
+      <span class="brand-title">Teacher<span>Mitra</span></span>
       <span class="brand-subtitle">Education CRM</span>
     </span>
   </a>
   <button class="btn btn-sm btn-icon sidebar-collapse-btn d-none d-lg-flex" id="sidebar-collapse-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
     {% include "components/icon.html" with name="collapse" class="nav-icon" %}
   </button>
+  <button class="btn btn-sm btn-icon sidebar-close-btn d-lg-none" id="sidebar-close-btn" type="button" aria-label="Close navigation">
+    {% include "components/icon.html" with name="close" class="nav-icon" %}
+  </button>
 </div>
 
-<nav class="sidebar-nav">
+<nav class="sidebar-nav" aria-label="Sidebar menu">
   <div class="nav-section">
-    <div class="nav-label">WORKSPACE</div>
     <a class="nav-item {% if request.resolver_match.app_name == 'dashboard' %}selected{% endif %}"
-       href="{% url 'dashboard:index' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard">
+       href="{% url 'dashboard:index' %}" data-sidebar-tooltip="Dashboard">
       {% include "components/icon.html" with name="dashboard" class="nav-icon" %}
       <span class="nav-text">Dashboard</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
+  </div>
 
+  <div class="nav-section">
+    <div class="nav-label">Core CRM</div>
     <a class="nav-item {% if request.resolver_match.app_name == 'leads' %}selected{% endif %}"
-       href="{% url 'leads:list' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Leads">
+       href="{% url 'leads:list' %}" data-sidebar-tooltip="Leads">
       {% include "components/icon.html" with name="leads" class="nav-icon" %}
       <span class="nav-text">Leads</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
 
     <a class="nav-item {% if request.resolver_match.url_name == 'students' %}selected{% endif %}"
-       href="{% url 'students' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Students">
+       href="{% url 'students' %}" data-sidebar-tooltip="Students">
       {% include "components/icon.html" with name="students" class="nav-icon" %}
       <span class="nav-text">Students</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
 
     <a class="nav-item {% if request.resolver_match.app_name == 'applications' %}selected{% endif %}"
-       href="{% url 'applications:list' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Applications & Admissions">
+       href="{% url 'applications:list' %}" data-sidebar-tooltip="Applications & Admissions">
       {% include "components/icon.html" with name="applications" class="nav-icon" %}
-      <span class="nav-text">Applications &amp; Admissions</span>
+      <span class="nav-text">Applications</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
+
     <a class="nav-item {% if request.resolver_match.app_name == 'assessments' %}selected{% endif %}"
-       href="{% url 'assessments:dashboard' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Fingerprint Assessments">
-      {% include "components/icon.html" with name="leads" class="nav-icon" %}
+       href="{% url 'assessments:dashboard' %}" data-sidebar-tooltip="Fingerprint Assessments">
+      {% include "components/icon.html" with name="assessments" class="nav-icon" %}
       <span class="nav-text">Assessments</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
   </div>
 
-  {% if can_manage_employees %}
   <div class="nav-section">
-    <div class="nav-label">PARTNER MANAGEMENT</div>
+    <div class="nav-label">Management</div>
+    {% if can_manage_employees %}
     <a class="nav-item {% if request.resolver_match.app_name == 'partners' %}selected{% endif %}"
-       href="{% url 'partners:list' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Partners">
+       href="{% url 'partners:list' %}" data-sidebar-tooltip="Partners">
       {% include "components/icon.html" with name="partners" class="nav-icon" %}
       <span class="nav-text">Partners</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
-  </div>
-  {% endif %}
+    {% endif %}
 
-  <div class="nav-section">
-    <div class="nav-label">CATALOGUE</div>
     <a class="nav-item {% if request.resolver_match.app_name == 'courses' or request.resolver_match.app_name == 'countries' or request.resolver_match.app_name == 'universities' %}selected{% endif %}"
-       href="{% url 'courses:list' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Courses & Universities">
+       href="{% url 'courses:list' %}" data-sidebar-tooltip="Courses & Universities">
       {% include "components/icon.html" with name="courses" class="nav-icon" %}
-      <span class="nav-text">Courses &amp; Universities</span>
+      <span class="nav-text">Courses &amp; Unis</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
-  </div>
 
-  <div class="nav-section">
-    <div class="nav-label">INSIGHTS</div>
     <a class="nav-item {% if request.resolver_match.app_name == 'reports' %}selected{% endif %}"
-       href="{% url 'reports:dashboard' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Reports & Analytics">
+       href="{% url 'reports:dashboard' %}" data-sidebar-tooltip="Reports & Analytics">
       {% include "components/icon.html" with name="reports" class="nav-icon" %}
-      <span class="nav-text">Reports &amp; Analytics</span>
+      <span class="nav-text">Reports</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
-  </div>
 
-  {% if can_manage_counsellors %}
-  <div class="nav-section">
-    <div class="nav-label">ORGANIZATION</div>
+    {% if can_manage_counsellors %}
     <a class="nav-item {% if request.resolver_match.app_name == 'accounts' %}selected{% endif %}"
-       href="{% url 'accounts:employee-list' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Employees & Team">
+       href="{% url 'accounts:employee-list' %}" data-sidebar-tooltip="Employees & Team">
       {% include "components/icon.html" with name="employees" class="nav-icon" %}
       <span class="nav-text">Employees</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
+    {% endif %}
   </div>
-  {% endif %}
 </nav>
 
 <div class="sidebar-footer">
-  <div class="user-pill mb-2">
+  <div class="sidebar-profile-card">
     <span class="avatar avatar-sm">{{ user.name|first|upper }}</span>
     <div class="user-pill-info">
       <span class="user-pill-name">{{ user.get_short_name }}</span>
-      <span class="user-pill-role badge-role">{{ user.get_role_display }}</span>
+      <span class="user-pill-role">{{ user.get_role_display }}</span>
     </div>
   </div>
   <form method="post" action="{% url 'accounts:logout' %}">
     {% csrf_token %}
-    <button class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center gap-2" type="submit">
+    <button class="btn btn-outline-secondary btn-sm w-100 sidebar-logout-btn" type="submit" data-sidebar-tooltip="Sign out">
       {% include "components/icon.html" with name="logout" class="nav-icon icon-sm" %}
-      <span class="nav-text">Logout</span>
+      <span class="nav-text">Sign out</span>
     </button>
   </form>
-  <div class="sidebar-status-meta mt-2">
-    <span class="status-dot"></span> TeacherMitra CRM
-  </div>
 </div>
 
 </aside>
@@ -133,7 +139,7 @@
 <div class="main-area">
 
 <header class="topbar">
-  <div class="d-flex align-items-center gap-3">
+  <div class="topbar-left">
     <button class="btn btn-outline-secondary menu-toggle d-lg-none"
             type="button"
             id="menu-toggle"
@@ -142,28 +148,36 @@
             aria-label="Toggle navigation">
       {% include "components/icon.html" with name="menu" class="nav-icon" %}
     </button>
-    <div class="topbar-context">
-      <span class="topbar-brand-hint">TeacherMitra</span>
-      <span class="topbar-divider">/</span>
+    <form class="topbar-search d-none d-md-flex" method="get" action="{% url 'leads:list' %}" role="search">
+      {% include "components/icon.html" with name="search" class="topbar-search-icon" %}
+      <input type="search" name="search" class="topbar-search-input" placeholder="Search leads, students, phone..." aria-label="Search leads and students">
+      <kbd class="topbar-search-kbd" aria-hidden="true">/</kbd>
+    </form>
+    <div class="topbar-context d-md-none">
       <span class="topbar-label">
-        {% block topbar_title %}Education Consultancy Workspace{% endblock %}
+        {% block topbar_title %}Workspace{% endblock %}
       </span>
     </div>
   </div>
 
   <div class="topbar-actions">
+    <a href="{% url 'leads:create' %}" class="btn btn-sm topbar-quick-btn d-none d-xl-inline-flex">
+      {% include "components/icon.html" with name="add" class="nav-icon icon-sm" %}
+      <span>New Lead</span>
+    </a>
     {% include 'components/theme_toggle.html' %}
+    <span class="topbar-vdivider d-none d-sm-inline-block" aria-hidden="true"></span>
 
     <div class="dropdown">
       <button class="profile-button dropdown-toggle"
               data-bs-toggle="dropdown"
               aria-expanded="false">
-        <span class="avatar">
+        <span class="avatar avatar-online">
           {{ user.name|first|upper }}
         </span>
         <span class="d-none d-sm-inline-block text-start">
-          <span class="d-block fw-semibold text-truncate" style="max-width: 140px;">{{ user.get_short_name }}</span>
-          <small class="d-block text-secondary text-truncate" style="max-width: 140px;">{{ user.get_role_display }}</small>
+          <span class="d-block fw-semibold text-truncate profile-btn-name">{{ user.get_short_name }}</span>
+          <small class="d-block text-secondary text-truncate profile-btn-role">{{ user.get_role_display }}</small>
         </span>
       </button>
 
@@ -206,7 +220,7 @@
 {% endblock %}
 
 <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
-<script src="{% static 'js/app.js' %}?v=teachermitra-5"></script>
+<script src="{% static 'js/app.js' %}?v=teachermitra-7"></script>
 <script src="{% static 'js/education.js' %}?v=1"></script>
 {% block extra_scripts %}{% endblock %}
 </body>

@@ -70,10 +70,15 @@
                 {% for application in page_obj %}
                 <tr>
                     <td>
-                        <a class="employee-name" href="{% url 'applications:detail' application.pk %}">{{ application }}</a>
-                        {% if application.reference %}
-                            <small class="d-block text-secondary">Ref: {{ application.reference }}</small>
-                        {% endif %}
+                        <div class="crm-entity-cell">
+                            <span class="crm-entity-avatar">{{ application.lead.full_name|first|upper }}</span>
+                            <div class="min-w-0">
+                                <a class="crm-entity-name employee-name" href="{% url 'applications:detail' application.pk %}">{{ application }}</a>
+                                {% if application.reference %}
+                                    <small class="d-block text-secondary">Ref: {{ application.reference }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
                     </td>
                     <td>{{ application.lead.full_name }}</td>
                     <td>

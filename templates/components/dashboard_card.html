@@ -1,11 +1,9 @@
 <article class="metric-card {% if card.variant %}metric-card-{{ card.variant }}{% endif %}">
     <div class="metric-card-header">
-        <span class="metric-label">{{ card.label }}</span>
-        {% if card.icon %}
         <div class="metric-icon-wrap" aria-hidden="true">
-            {% include "components/icon.html" with name=card.icon class="metric-svg" %}
+            {% include "components/icon.html" with name=card.icon|default:"dashboard" class="metric-svg" %}
         </div>
-        {% endif %}
+        <span class="metric-label">{{ card.label }}</span>
     </div>
     <div class="metric-card-body">
         <strong class="metric-value">{{ card.value }}</strong>
@@ -16,7 +14,7 @@
         {% endif %}
     </div>
     {% if card.note %}
-    <small class="metric-note">{{ card.note }}</small>
+    <small class="metric-note"><span class="metric-note-accent">&#x25B2;</span> {{ card.note }}</small>
     {% endif %}
     {% if card.url %}
     <a href="{{ card.url }}" class="stretched-link" aria-label="View {{ card.label }}"></a>

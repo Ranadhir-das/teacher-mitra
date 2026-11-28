@@ -22,10 +22,39 @@
   {% for error in filter_errors %}<div class="alert alert-warning mt-3 mb-0">{{ error }}</div>{% endfor %}
 </section>
 
-<section class="metrics mb-4">
-  <article class="metric-card"><span class="metric-label">Leads</span><strong class="metric-value">{{ lead_report.total }}</strong><small class="metric-note">Matching current filters</small></article>
-  <article class="metric-card"><span class="metric-label">Applications</span><strong class="metric-value">{{ application_report.total }}</strong><small class="metric-note">Linked to filtered leads</small></article>
-  <article class="metric-card"><span class="metric-label">Confirmed admissions</span><strong class="metric-value">{{ admission_report.confirmed }}</strong><small class="metric-note">Linked to filtered leads</small></article>
+<section class="metrics crm-report-kpis mb-4">
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <div class="metric-icon-wrap" aria-hidden="true">{% include "components/icon.html" with name="leads" class="metric-svg" %}</div>
+      <span class="metric-label">Total Leads</span>
+    </div>
+    <div class="metric-card-body"><strong class="metric-value">{{ lead_report.total }}</strong></div>
+    <small class="metric-note"><span class="metric-note-accent">&#x25B2;</span> Matching current filters</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <div class="metric-icon-wrap" aria-hidden="true">{% include "components/icon.html" with name="applications" class="metric-svg" %}</div>
+      <span class="metric-label">Applications</span>
+    </div>
+    <div class="metric-card-body"><strong class="metric-value">{{ application_report.total }}</strong></div>
+    <small class="metric-note"><span class="metric-note-accent">&#x25B2;</span> Linked to filtered leads</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <div class="metric-icon-wrap" aria-hidden="true">{% include "components/icon.html" with name="check" class="metric-svg" %}</div>
+      <span class="metric-label">Confirmed Admissions</span>
+    </div>
+    <div class="metric-card-body"><strong class="metric-value">{{ admission_report.confirmed }}</strong></div>
+    <small class="metric-note"><span class="metric-note-accent">&#x25B2;</span> Enrolled from filtered leads</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-card-header">
+      <div class="metric-icon-wrap" aria-hidden="true">{% include "components/icon.html" with name="clock" class="metric-svg" %}</div>
+      <span class="metric-label">Follow-ups Completed</span>
+    </div>
+    <div class="metric-card-body"><strong class="metric-value">{{ followup_report.completed }}</strong></div>
+    <small class="metric-note"><span class="metric-note-accent">&#x25CF;</span> {{ followup_report.overdue }} overdue pending</small>
+  </article>
 </section>
 
 {{ lead_report.by_status|json_script:"report-status-data" }}
@@ -50,12 +79,54 @@
 </div>
 
 <div class="dashboard-charts mb-4">
-  <section class="panel"><h2>Leads by status</h2><div class="table-responsive"><table class="table"><thead><tr><th>Status</th><th>Leads</th></tr></thead><tbody>{% for row in lead_report.by_status %}<tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>{% empty %}<tr><td colspan="2">No leads match these filters.</td></tr>{% endfor %}</tbody></table></div></section>
-  <section class="panel"><h2>Leads by source</h2><div class="table-responsive"><table class="table"><thead><tr><th>Source</th><th>Leads</th></tr></thead><tbody>{% for row in lead_report.by_source %}<tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>{% empty %}<tr><td colspan="2">No leads match these filters.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="panel">
+    <div class="section-heading mb-3"><div><span class="chart-kicker">STATUS STACK</span><h2>Leads by status</h2></div><span>Distribution</span></div>
+    <div class="crm-stack-list">
+      {% for row in lead_report.by_status %}
+      <div class="crm-stack-item" data-stack-val="{{ row.value }}">
+        <div class="crm-stack-meta"><span class="crm-stack-label">{{ row.label }}</span><strong class="crm-stack-count">{{ row.value }}</strong></div>
+        <div class="crm-stack-track"><span class="crm-stack-fill seg-color-{{ forloop.counter }}" style="width: 100%;"></span></div>
+      </div>
+      {% empty %}<p class="text-secondary mb-0">No leads match these filters.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-heading mb-3"><div><span class="chart-kicker">SOURCE STACK</span><h2>Leads by source</h2></div><span>Acquisition</span></div>
+    <div class="crm-stack-list">
+      {% for row in lead_report.by_source %}
+      <div class="crm-stack-item" data-stack-val="{{ row.value }}">
+        <div class="crm-stack-meta"><span class="crm-stack-label">{{ row.label }}</span><strong class="crm-stack-count">{{ row.value }}</strong></div>
+        <div class="crm-stack-track"><span class="crm-stack-fill seg-color-{{ forloop.counter }}" style="width: 100%;"></span></div>
+      </div>
+      {% empty %}<p class="text-secondary mb-0">No leads match these filters.</p>{% endfor %}
+    </div>
+  </section>
 </div>
 
-<section class="panel mb-4"><h2>Application status</h2><div class="table-responsive"><table class="table"><thead><tr><th>Status</th><th>Applications</th></tr></thead><tbody>{% for row in application_report.by_status %}<tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>{% empty %}<tr><td colspan="2">No applications are linked to the filtered leads.</td></tr>{% endfor %}</tbody></table></div></section>
-<section class="panel mb-4"><h2>Admission status</h2><div class="table-responsive"><table class="table"><thead><tr><th>Status</th><th>Admissions</th></tr></thead><tbody>{% for row in admission_report.by_status %}<tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>{% empty %}<tr><td colspan="2">No admissions are linked to the filtered leads.</td></tr>{% endfor %}</tbody></table></div></section>
+<div class="dashboard-charts mb-4">
+  <section class="panel">
+    <div class="section-heading mb-3"><div><span class="chart-kicker">ENROLLMENT</span><h2>Application status</h2></div><span>{{ application_report.total }} total</span></div>
+    <div class="crm-stack-list">
+      {% for row in application_report.by_status %}
+      <div class="crm-stack-item" data-stack-val="{{ row.value }}">
+        <div class="crm-stack-meta"><span class="crm-stack-label">{{ row.label }}</span><strong class="crm-stack-count">{{ row.value }}</strong></div>
+        <div class="crm-stack-track"><span class="crm-stack-fill seg-color-{{ forloop.counter }}" style="width: 100%;"></span></div>
+      </div>
+      {% empty %}<p class="text-secondary mb-0">No applications are linked to the filtered leads.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-heading mb-3"><div><span class="chart-kicker">OUTCOMES</span><h2>Admission status</h2></div><span>{{ admission_report.confirmed }} confirmed</span></div>
+    <div class="crm-stack-list">
+      {% for row in admission_report.by_status %}
+      <div class="crm-stack-item" data-stack-val="{{ row.value }}">
+        <div class="crm-stack-meta"><span class="crm-stack-label">{{ row.label }}</span><strong class="crm-stack-count">{{ row.value }}</strong></div>
+        <div class="crm-stack-track"><span class="crm-stack-fill seg-color-{{ forloop.counter }}" style="width: 100%;"></span></div>
+      </div>
+      {% empty %}<p class="text-secondary mb-0">No admissions are linked to the filtered leads.</p>{% endfor %}
+    </div>
+  </section>
+</div>
 
 <div class="dashboard-charts mb-4">
   <section class="panel"><h2>Counsellor performance</h2><div class="table-responsive"><table class="table"><thead><tr><th>Counsellor</th><th>Leads</th><th>Applications</th><th>Confirmed admissions</th></tr></thead><tbody>{% for row in counsellor_report %}<tr><td>{{ row.label }}</td><td>{{ row.leads }}</td><td>{{ row.applications }}</td><td>{{ row.admissions }}</td></tr>{% empty %}<tr><td colspan="4">No matching leads.</td></tr>{% endfor %}</tbody></table></div></section>
@@ -105,7 +176,18 @@ document.addEventListener("DOMContentLoaded", function () {
   const sourceCanvas = document.getElementById("reportSourceChart");
   if (sources.length) new Chart(sourceCanvas, { type: "bar", data: { labels: sources.map((item) => item.label), datasets: [{ data: sources.map((item) => item.value), backgroundColor: "rgba(2,132,199,.78)", borderRadius: 6, maxBarThickness: 22 }] }, options: { ...chartOptions, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: "#edf2f7" }, ticks: { precision: 0 } }, y: { grid: { display: false } } } } }); else empty(sourceCanvas, false);
   const trendCanvas = document.getElementById("reportTrendChart");
-  if (trend.labels.length) new Chart(trendCanvas, { type: "line", data: { labels: trend.labels, datasets: [{ label: "New leads", data: trend.values, borderColor: "#0284c7", backgroundColor: "rgba(2,132,199,.12)", fill: true, tension: .35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: "#fff", pointBorderWidth: 2 }] }, options: { ...chartOptions, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#edf2f7" }, ticks: { precision: 0 } } } } }); else empty(trendCanvas, false);
+  if (trend.labels.length) new Chart(trendCanvas, { type: "line", data: { labels: trend.labels, datasets: [{ label: "New leads", data: trend.values, borderColor: "#0ea5e9", backgroundColor: "rgba(14,165,233,.14)", fill: true, tension: .35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: "#fff", pointBorderWidth: 2 }] }, options: { ...chartOptions, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "rgba(148,163,184,.18)" }, ticks: { precision: 0 } } } } }); else empty(trendCanvas, false);
+
+  /* Scale proportional analytics stack bars */
+  document.querySelectorAll(".crm-stack-list").forEach((list) => {
+    const items = Array.from(list.querySelectorAll(".crm-stack-item"));
+    const max = Math.max(0, ...items.map((el) => Number(el.dataset.stackVal || 0)));
+    if (!max) return;
+    items.forEach((el) => {
+      const fill = el.querySelector(".crm-stack-fill");
+      if (fill) fill.style.width = `${Math.max(6, Math.round((Number(el.dataset.stackVal || 0) / max) * 100))}%`;
+    });
+  });
 });
 </script>
 {% endblock %}

@@ -5,23 +5,44 @@
 document.addEventListener('DOMContentLoaded', () => {
   const workspace = document.getElementById('workspace');
   const sidebar = document.getElementById('sidebar');
+  const mainArea = workspace?.querySelector('.main-area');
   const menuToggle = document.getElementById('menu-toggle');
+  const closeToggle = document.getElementById('sidebar-close-btn');
   const backdrop = document.getElementById('sidebar-backdrop');
   const collapseToggle = document.getElementById('sidebar-collapse-toggle');
 
-  // --- Mobile Drawer Toggle ---
+  // --- Mobile Drawer Toggle (with inert background & focus return) ---
   function toggleMobileMenu(open) {
     if (!sidebar) return;
-    const isOpen = open !== undefined ? open : !sidebar.classList.contains('is-open');
+    const wasOpen = sidebar.classList.contains('is-open');
+    const isOpen = open !== undefined ? open : !wasOpen;
+    if (isOpen === wasOpen) return;
+
     sidebar.classList.toggle('is-open', isOpen);
     if (backdrop) backdrop.classList.toggle('is-visible', isOpen);
     if (menuToggle) menuToggle.setAttribute('aria-expanded', String(isOpen));
     document.body.classList.toggle('sidebar-mobile-open', isOpen);
+
+    if (mainArea && 'inert' in mainArea) {
+      mainArea.inert = isOpen;
+    }
+
+    if (isOpen) {
+      const firstFocusable = sidebar.querySelector('a, button:not([disabled])');
+      if (firstFocusable) firstFocusable.focus();
+    } else if (wasOpen && menuToggle && window.matchMedia('(max-width: 991.98px)').matches) {
+      menuToggle.focus();
+    }
   }
 
   menuToggle?.addEventListener('click', (e) => {
     e.preventDefault();
     toggleMobileMenu();
+  });
+
+  closeToggle?.addEventListener('click', (e) => {
+    e.preventDefault();
+    toggleMobileMenu(false);
   });
 
   backdrop?.addEventListener('click', () => {
@@ -37,6 +58,25 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Desktop Sidebar Collapse Toggle ---
   const COLLAPSE_KEY = 'tm-sidebar-collapsed';
   const desktopSidebar = window.matchMedia('(min-width: 992px)');
+  let sidebarTooltips = [];
+
+  function syncSidebarTooltips(collapsed) {
+    sidebarTooltips.forEach((tip) => tip.dispose());
+    sidebarTooltips = [];
+    if (!collapsed || !desktopSidebar.matches) return;
+    if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+    document.querySelectorAll('[data-sidebar-tooltip]').forEach((el) => {
+      const label = el.getAttribute('data-sidebar-tooltip');
+      if (!label) return;
+      sidebarTooltips.push(new bootstrap.Tooltip(el, {
+        title: label,
+        placement: 'right',
+        trigger: 'hover focus',
+        boundary: document.body,
+      }));
+    });
+  }
+
   function updateCollapseButton(collapsed) {
     if (!collapseToggle) return;
     collapseToggle.setAttribute('aria-controls', 'sidebar');
@@ -49,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!workspace) return;
     workspace.classList.toggle('sidebar-collapsed', collapsed);
     updateCollapseButton(collapsed);
+    syncSidebarTooltips(collapsed);
     try {
       localStorage.setItem(COLLAPSE_KEY, collapsed ? 'true' : 'false');
     } catch (_) {}
@@ -57,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function restoreSidebarState() {
     if (!desktopSidebar.matches) {
       toggleMobileMenu(false);
+      syncSidebarTooltips(false);
       return;
     }
     try {
@@ -79,6 +121,20 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     event.stopPropagation();
     setSidebarCollapsed(!workspace.classList.contains('sidebar-collapsed'));
+  });
+
+  // --- Accessible Keyboard Scrolling for Responsive Tables ---
+  document.querySelectorAll('.table-responsive').forEach((wrapper) => {
+    if (!wrapper.hasAttribute('tabindex')) {
+      wrapper.setAttribute('tabindex', '0');
+    }
+    if (!wrapper.hasAttribute('role')) {
+      wrapper.setAttribute('role', 'region');
+    }
+    if (!wrapper.hasAttribute('aria-label')) {
+      const heading = wrapper.closest('.panel, .card')?.querySelector('h2, h3, h4, h5');
+      wrapper.setAttribute('aria-label', heading ? `${heading.textContent.trim()} table` : 'Scrollable data table');
+    }
   });
 
   // --- Initialize Bootstrap Tooltips if available ---
@@ -113,15 +169,27 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// --- Global Search '/' Shortcut ---
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+  const searchInput = document.querySelector('.topbar-search-input');
+  if (searchInput) {
+    event.preventDefault();
+    searchInput.focus();
+  }
+});
+
 // --- Theme Management ---
 const themeButtons = document.querySelectorAll('.theme-toggle');
 function updateThemeButtons() {
   const dark = document.documentElement.dataset.bsTheme === 'dark';
   themeButtons.forEach((button) => {
+    button.classList.toggle('is-dark', dark);
     button.setAttribute('aria-pressed', String(dark));
     button.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
-    const icon = button.querySelector('.theme-icon');
-    if (icon) icon.textContent = dark ? '\u2600\ufe0f' : '\u{1F319}';
+    button.setAttribute('title', `Switch to ${dark ? 'light' : 'dark'} mode`);
     const label = button.querySelector('.theme-label');
     if (label) label.textContent = dark ? 'Light' : 'Dark';
   });

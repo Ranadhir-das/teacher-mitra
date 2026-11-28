@@ -37,86 +37,122 @@
   </form>
 </div>
 
-{# ── KPI cards ── #}
-<section class="metrics partner-metrics">
-  {% for card in cards %}{% include 'components/dashboard_card.html' with card=card %}{% endfor %}
-</section>
+{# ── Executive 2-Column EduDash-Style CRM Layout ── #}
+<div class="crm-dash-grid">
+  <div class="crm-dash-main">
+    {# ── 6-Card Pastel-Wash KPI Grid ── #}
+    <section class="metrics crm-kpi-grid">
+      {% for card in cards %}{% include 'components/dashboard_card.html' with card=card %}{% endfor %}
+      <article class="metric-card">
+        <div class="metric-card-header">
+          <div class="metric-icon-wrap" aria-hidden="true">
+            {% include "components/icon.html" with name="alert" class="metric-svg" %}
+          </div>
+          <span class="metric-label">Overdue Follow-ups</span>
+        </div>
+        <div class="metric-card-body">
+          <strong class="metric-value">{{ overdue_followups }}</strong>
+        </div>
+        <small class="metric-note"><span class="metric-note-accent">&#x25CF;</span> Require immediate attention</small>
+      </article>
+      <article class="metric-card">
+        <div class="metric-card-header">
+          <div class="metric-icon-wrap" aria-hidden="true">
+            {% include "components/icon.html" with name="applications" class="metric-svg" %}
+          </div>
+          <span class="metric-label">Pending Applications</span>
+        </div>
+        <div class="metric-card-body">
+          <strong class="metric-value">{{ pending_application_count }}</strong>
+        </div>
+        <small class="metric-note"><span class="metric-note-accent">&#x25B2;</span> Submitted or under review</small>
+      </article>
+      <article class="metric-card metric-card-primary">
+        <div class="metric-card-header">
+          <div class="metric-icon-wrap" aria-hidden="true">
+            {% include "components/icon.html" with name="check" class="metric-svg" %}
+          </div>
+          <span class="metric-label">Conversion Rate</span>
+        </div>
+        <div class="metric-card-body">
+          <strong class="metric-value">{{ conversion_rate }}%</strong>
+        </div>
+        <small class="metric-note"><span class="metric-note-accent">&#x25B2;</span> Admissions / total leads</small>
+      </article>
+    </section>
 
-{# ── Extra KPI row: follow-ups, applications, conversion ── #}
-<section class="metrics metrics-secondary mt-3">
-  <article class="metric-card">
-    <div class="metric-card-header">
-      <span class="metric-label">Overdue follow-ups</span>
-      <div class="metric-icon-wrap" aria-hidden="true">
-        {% include "components/icon.html" with name="alert" class="metric-svg" %}
+    {# ── Monthly Performance Bar Chart (EduDash Revenue-Style Card) ── #}
+    <section class="panel chart-panel mt-4">
+      <div class="dashboard-chart-heading">
+        <div>
+          <span class="chart-kicker">MOMENTUM</span>
+          <h2>Monthly Performance</h2>
+        </div>
+        <span class="chart-context">Leads &amp; Admissions &middot; Last 6 months</span>
       </div>
-    </div>
-    <div class="metric-card-body">
-      <strong class="metric-value">{{ overdue_followups }}</strong>
-    </div>
-    <small class="metric-note">Require immediate attention</small>
-  </article>
-  <article class="metric-card">
-    <div class="metric-card-header">
-      <span class="metric-label">Pending applications</span>
-      <div class="metric-icon-wrap" aria-hidden="true">
-        {% include "components/icon.html" with name="applications" class="metric-svg" %}
+      <div class="chart-container chart-container-tall">
+        <canvas id="monthlyTrend" role="img" aria-label="Monthly leads and confirmed admissions trend"></canvas>
+        <p class="chart-empty" hidden>No monthly activity to display.</p>
       </div>
-    </div>
-    <div class="metric-card-body">
-      <strong class="metric-value">{{ pending_application_count }}</strong>
-    </div>
-    <small class="metric-note">Submitted or under review</small>
-  </article>
-  <article class="metric-card metric-card-primary">
-    <div class="metric-card-header">
-      <span class="metric-label">Conversion rate</span>
-      <div class="metric-icon-wrap" aria-hidden="true">
-        {% include "components/icon.html" with name="check" class="metric-svg" %}
-      </div>
-    </div>
-    <div class="metric-card-body">
-      <strong class="metric-value">{{ conversion_rate }}%</strong>
-    </div>
-    <small class="metric-note">Admissions / total leads</small>
-  </article>
-</section>
+    </section>
+  </div>
 
-{# ── Charts row 1: Status doughnut + Monthly trends ── #}
+  <aside class="crm-dash-rail" aria-label="Pipeline and schedule">
+    {# ── Pipeline Breakdown Card (Segmented Horizontal Bar) ── #}
+    <section class="panel crm-rail-card">
+      <div class="section-heading mb-3">
+        <h2>Pipeline Breakdown</h2>
+        <span>Conversion</span>
+      </div>
+      <div class="segmented-bar" role="img" aria-label="Lead conversion funnel breakdown">
+        {% for stage in funnel_stages %}
+        <span class="segmented-bar-piece seg-color-{{ forloop.counter }}"
+              style="flex-grow: {% if stage.count %}{{ stage.count }}{% else %}1{% endif %};"
+              title="{{ stage.label }}: {{ stage.count }} ({{ stage.percent }}%)"></span>
+        {% endfor %}
+      </div>
+      <div class="segmented-legend">
+        {% for stage in funnel_stages %}
+        <div class="segmented-legend-row">
+          <span class="segmented-legend-label">
+            <span class="segmented-dot seg-color-{{ forloop.counter }}" aria-hidden="true"></span>
+            {{ stage.label }}
+          </span>
+          <span class="segmented-legend-val">
+            <strong>{{ stage.count }}</strong>
+            <small>{{ stage.percent }}%</small>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {# ── Interactive Mini Calendar Widget ── #}
+    <section class="panel crm-rail-card crm-calendar-card">
+      <div class="section-heading mb-2">
+        <h2>Calendar</h2>
+        <span id="crm-cal-today-label">Today</span>
+      </div>
+      <div class="crm-cal-header">
+        <button type="button" class="crm-cal-nav" id="crm-cal-prev" aria-label="Previous month">&#x2039;</button>
+        <span class="crm-cal-month" id="crm-cal-month-label"></span>
+        <button type="button" class="crm-cal-nav" id="crm-cal-next" aria-label="Next month">&#x203A;</button>
+      </div>
+      <div class="crm-cal-weekdays" aria-hidden="true">
+        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+      </div>
+      <div class="crm-cal-grid" id="crm-cal-grid" role="grid" aria-label="Monthly calendar"></div>
+    </section>
+  </aside>
+</div>
+
+{# ── Secondary Analytics Row: Status Doughnut + Lead Sources ── #}
 <div class="dashboard-charts mt-4">
   <section class="panel chart-panel">
     <div class="dashboard-chart-heading"><div><span class="chart-kicker">PIPELINE</span><h2>Lead status distribution</h2></div><span class="chart-context">Selected date range</span></div>
     <div class="chart-container">
       <canvas id="statusDoughnut" role="img" aria-label="Lead distribution by status"></canvas>
       <p class="chart-empty" hidden>No leads match this date range.</p>
-    </div>
-  </section>
-  <section class="panel chart-panel">
-    <div class="dashboard-chart-heading"><div><span class="chart-kicker">MOMENTUM</span><h2>Monthly performance</h2></div><span class="chart-context">Last 6 months</span></div>
-    <div class="chart-container">
-      <canvas id="monthlyTrend" role="img" aria-label="Monthly leads and confirmed admissions trend"></canvas>
-      <p class="chart-empty" hidden>No monthly activity to display.</p>
-    </div>
-  </section>
-</div>
-
-{# ── Charts row 2: Funnel + Sources ── #}
-<div class="dashboard-charts mt-4">
-  <section class="panel chart-panel">
-    <div class="dashboard-chart-heading"><div><span class="chart-kicker">JOURNEY</span><h2>Lead conversion funnel</h2></div></div>
-    <div class="funnel-viz">
-      {% for stage in funnel_stages %}
-      <div class="funnel-stage">
-      <div class="funnel-bar" aria-label="{{ stage.label }}: {{ stage.count }}">
-          <span class="funnel-bar-fill" style="width: {{ stage.percent }}%;"></span>
-        </div>
-        <div class="funnel-info">
-          <span class="funnel-label">{{ stage.label }}</span>
-          <strong>{{ stage.count }}</strong>
-          <span class="text-muted">({{ stage.percent }}%)</span>
-        </div>
-      </div>
-      {% endfor %}
     </div>
   </section>
   <section class="panel chart-panel">
@@ -156,11 +192,11 @@
 <div class="dashboard-bottom mt-4">
   <section class="panel">
     <div class="section-heading">
-      <h2>
-        {% include "components/icon.html" with name="leads" class="section-icon" %}
-        Recent leads
-      </h2>
-      <a href="{% url 'leads:list' %}">View all</a>
+      <div>
+        <span class="chart-kicker">LATEST ACTIVITY</span>
+        <h2>Recent leads</h2>
+      </div>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'leads:list' %}">View all &rarr;</a>
     </div>
     <div class="table-responsive">
       <table class="table align-middle">
@@ -169,21 +205,30 @@
             <th>Student</th>
             <th>Status</th>
             <th>Counsellor</th>
+            <th class="text-end">Action</th>
           </tr>
         </thead>
         <tbody>
           {% for lead in recent_leads %}
           <tr>
             <td>
-              <a href="{% url 'leads:detail' lead.pk %}">{{ lead.full_name }}</a>
-              <small class="d-block text-secondary">{{ lead.desired_course|default:'Course undecided' }}</small>
+              <div class="crm-entity-cell">
+                <span class="crm-entity-avatar">{{ lead.full_name|first|upper }}</span>
+                <div class="min-w-0">
+                  <a class="crm-entity-name" href="{% url 'leads:detail' lead.pk %}">{{ lead.full_name }}</a>
+                  <small class="d-block text-secondary text-truncate">{{ lead.desired_course|default:'Course undecided' }}</small>
+                </div>
+              </div>
             </td>
             <td>{% include 'leads/status_badge.html' %}</td>
             <td>{{ lead.assigned_counsellor.name|default:'Unassigned' }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'leads:detail' lead.pk %}">Open &rarr;</a>
+            </td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="3">
+            <td colspan="4">
               <div class="empty-state">
                 <h3>Your next chapter starts here</h3>
                 <p>No active leads in your workspace yet.</p>
@@ -198,18 +243,28 @@
   </section>
 
   <section class="panel">
-    <h2>
-      {% include "components/icon.html" with name="sources" class="section-icon" %}
-      Top lead sources
-    </h2>
-    {% for source in sources %}
-    <div class="source-row">
-      <span>{{ source.label }}</span>
-      <strong>{{ source.count }}</strong>
+    <div class="section-heading mb-3">
+      <div>
+        <span class="chart-kicker">CHANNEL MIX</span>
+        <h2>Top lead sources</h2>
+      </div>
+      <span>Volume</span>
     </div>
-    {% empty %}
-    <p class="text-secondary mt-4">No source data yet.</p>
-    {% endfor %}
+    <div class="crm-stack-list" id="dashboard-source-stacks">
+      {% for source in sources %}
+      <div class="crm-stack-item" data-stack-val="{{ source.count }}">
+        <div class="crm-stack-meta">
+          <span class="crm-stack-label">{{ source.label }}</span>
+          <strong class="crm-stack-count">{{ source.count }}</strong>
+        </div>
+        <div class="crm-stack-track">
+          <span class="crm-stack-fill seg-color-{{ forloop.counter }}" style="width: 100%;"></span>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-secondary mt-3 mb-0">No source data yet.</p>
+      {% endfor %}
+    </div>
   </section>
 </div>
 
@@ -274,38 +329,30 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   } else showEmpty(statusEl);
 
-  /* Monthly Trend */
+  /* Monthly Performance Bar Chart (EduDash Stacked Bar Style in Sky Blue + Coral) */
   var trendData = getData("trend-chart-data");
   var trendEl = document.getElementById("monthlyTrend");
   if (trendEl && trendData.labels && trendData.labels.length) {
     new Chart(trendEl, {
-      type: "line",
+      type: "bar",
       data: {
         labels: trendData.labels,
         datasets: [
           {
             label: "Leads",
             data: trendData.leads,
-            borderColor: "#0284c7",
-            backgroundColor: "rgba(2,132,199,.12)",
-            fill: true,
-            tension: .34,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            pointBackgroundColor: "#fff",
-            pointBorderWidth: 2
+            backgroundColor: "#0ea5e9",
+            hoverBackgroundColor: "#0284c7",
+            borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 4, bottomRight: 4 },
+            maxBarThickness: 28
           },
           {
             label: "Admissions",
             data: trendData.admissions,
-            borderColor: "#10b981",
-            backgroundColor: "rgba(16,185,129,.08)",
-            fill: false,
-            tension: .34,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            pointBackgroundColor: "#fff",
-            pointBorderWidth: 2
+            backgroundColor: "#f97316",
+            hoverBackgroundColor: "#ea580c",
+            borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+            maxBarThickness: 28
           }
         ]
       },
@@ -313,15 +360,61 @@ document.addEventListener("DOMContentLoaded", function() {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          x: { grid: { display: false } },
-          y: { beginAtZero: true, grid: { color: "#edf2f7" }, ticks: { precision: 0 } }
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, beginAtZero: true, grid: { color: "rgba(148,163,184,0.18)" }, ticks: { precision: 0 } }
         },
         plugins: {
-          legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8, padding: 15 } }
+          legend: { position: "top", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 18 } }
         }
       }
     });
   } else showEmpty(trendEl);
+
+  /* Interactive Mini Calendar Widget */
+  (function initMiniCalendar() {
+    var grid = document.getElementById("crm-cal-grid");
+    var monthLabel = document.getElementById("crm-cal-month-label");
+    var prevBtn = document.getElementById("crm-cal-prev");
+    var nextBtn = document.getElementById("crm-cal-next");
+    if (!grid || !monthLabel) return;
+    var today = new Date();
+    var viewYear = today.getFullYear();
+    var viewMonth = today.getMonth();
+    var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    function renderCal() {
+      monthLabel.textContent = months[viewMonth] + " " + viewYear;
+      grid.innerHTML = "";
+      var firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      for (var i = 0; i < firstDay; i++) {
+        var empty = document.createElement("span");
+        empty.className = "crm-cal-day is-empty";
+        grid.appendChild(empty);
+      }
+      for (var d = 1; d <= daysInMonth; d++) {
+        var cell = document.createElement("span");
+        cell.className = "crm-cal-day";
+        cell.textContent = d;
+        if (d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear()) {
+          cell.classList.add("is-today");
+          cell.setAttribute("aria-current", "date");
+        }
+        grid.appendChild(cell);
+      }
+    }
+    prevBtn && prevBtn.addEventListener("click", function() {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCal();
+    });
+    nextBtn && nextBtn.addEventListener("click", function() {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCal();
+    });
+    renderCal();
+  })();
 
   /* Sources Bar */
   var sourcesData = getData("sources-chart-data");
@@ -352,6 +445,20 @@ document.addEventListener("DOMContentLoaded", function() {
       }
     });
   } else showEmpty(sourcesEl);
+  /* Scale proportional source stack bars */
+  (function scaleStacks() {
+    document.querySelectorAll('.crm-stack-list').forEach(function(list) {
+      var items = Array.prototype.slice.call(list.querySelectorAll('.crm-stack-item'));
+      var max = 0;
+      items.forEach(function(el) { max = Math.max(max, Number(el.dataset.stackVal || 0)); });
+      if (!max) return;
+      items.forEach(function(el) {
+        var fill = el.querySelector('.crm-stack-fill');
+        var pct = Math.max(6, Math.round((Number(el.dataset.stackVal || 0) / max) * 100));
+        if (fill) fill.style.width = pct + '%';
+      });
+    });
+  })();
 });
 </script>
 {% endblock %}

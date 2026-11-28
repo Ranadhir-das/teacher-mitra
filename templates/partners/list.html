@@ -35,8 +35,13 @@
 </thead>
 <tbody>{% for partner in page_obj %}<tr>
 <td>
-<a class="employee-name" href="{% url 'partners:detail' partner.pk %}">{{ partner.business_name }}</a>
+<div class="crm-entity-cell">
+<span class="crm-entity-avatar">{{ partner.business_name|first|upper }}</span>
+<div class="min-w-0">
+<a class="crm-entity-name employee-name" href="{% url 'partners:detail' partner.pk %}">{{ partner.business_name }}</a>
 <small class="d-block text-secondary">{{ partner.partner_code }}</small>
+</div>
+</div>
 </td>
 <td>{{ partner.contact_person }}</td>
 <td>{{ partner.phone }}<small class="d-block">{{ partner.email }}</small>

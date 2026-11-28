@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load static %}
 {% block title %}Partner Portal{% endblock %}
 {% block body %}
 <div class="workspace partner-workspace" id="workspace">
@@ -10,91 +10,92 @@
 
 <div class="sidebar-brand-wrap">
   <a class="brand" href="{% url 'partner-portal:dashboard' %}">
-    <span class="brand-mark partner-brand-mark" aria-hidden="true">
-      <span class="brand-mark-letter">TM</span>
+    <span class="brand-mark brand-mark-logo" aria-hidden="true">
+      <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" class="brand-logo-img">
     </span>
     <span class="brand-text">
-      <span class="brand-title">TeacherMitra</span>
+      <span class="brand-title">Teacher<span>Mitra</span></span>
       <span class="brand-subtitle">Partner Portal</span>
     </span>
   </a>
   <button class="btn btn-sm btn-icon sidebar-collapse-btn d-none d-lg-flex" id="sidebar-collapse-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
     {% include "components/icon.html" with name="collapse" class="nav-icon" %}
   </button>
+  <button class="btn btn-sm btn-icon sidebar-close-btn d-lg-none" id="sidebar-close-btn" type="button" aria-label="Close navigation">
+    {% include "components/icon.html" with name="close" class="nav-icon" %}
+  </button>
 </div>
 
-<nav class="sidebar-nav">
+<nav class="sidebar-nav" aria-label="Partner menu">
   <div class="nav-section">
-    <div class="nav-label">PARTNER WORKSPACE</div>
     <a class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}selected{% endif %}"
-       href="{% url 'partner-portal:dashboard' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard">
+       href="{% url 'partner-portal:dashboard' %}" data-sidebar-tooltip="Dashboard">
       {% include "components/icon.html" with name="dashboard" class="nav-icon" %}
       <span class="nav-text">Dashboard</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
 
     {% if partner.status == 'ACTIVE' %}
     <a class="nav-item {% if request.resolver_match.url_name == 'leads' or request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'edit' %}selected{% endif %}"
-       href="{% url 'partner-portal:leads' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="My Leads / Students">
+       href="{% url 'partner-portal:leads' %}" data-sidebar-tooltip="My Leads & Students">
       {% include "components/icon.html" with name="students" class="nav-icon" %}
-      <span class="nav-text">My Leads / Students</span>
+      <span class="nav-text">My Students</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
 
     <a class="nav-item {% if request.resolver_match.url_name == 'submit' %}selected{% endif %}"
-       href="{% url 'partner-portal:submit' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Add Student Referral">
+       href="{% url 'partner-portal:submit' %}" data-sidebar-tooltip="Add Student Referral">
       {% include "components/icon.html" with name="add" class="nav-icon" %}
       <span class="nav-text">Add Student</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
     {% endif %}
   </div>
 
   <div class="nav-section">
-    <div class="nav-label">ONBOARDING &amp; KYC</div>
+    <div class="nav-label">Portal &amp; Account</div>
     <a class="nav-item {% if request.resolver_match.url_name == 'onboarding' %}selected{% endif %}"
-       href="{% url 'partner-portal:onboarding' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Onboarding & Documents">
+       href="{% url 'partner-portal:onboarding' %}" data-sidebar-tooltip="Onboarding & Documents">
       {% include "components/icon.html" with name="onboarding" class="nav-icon" %}
-      <span class="nav-text">Onboarding &amp; Docs</span>
+      <span class="nav-text">Onboarding &amp; KYC</span>
       {% if partner.status != 'ACTIVE' %}
       <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-auto nav-badge">Action</span>
+      {% else %}
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
       {% endif %}
     </a>
-  </div>
 
-  {% if partner.status == 'ACTIVE' %}
-  <div class="nav-section">
-    <div class="nav-label">ANALYTICS</div>
+    {% if partner.status == 'ACTIVE' %}
     <a class="nav-item {% if request.resolver_match.url_name == 'reports' %}selected{% endif %}"
-       href="{% url 'partner-portal:reports' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Referral Reports">
+       href="{% url 'partner-portal:reports' %}" data-sidebar-tooltip="Referral Reports">
       {% include "components/icon.html" with name="reports" class="nav-icon" %}
       <span class="nav-text">Reports</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
-  </div>
 
-  <div class="nav-section">
-    <div class="nav-label">ACCOUNT</div>
     <a class="nav-item {% if request.resolver_match.url_name == 'profile' %}selected{% endif %}"
-       href="{% url 'partner-portal:profile' %}" data-bs-toggle="tooltip" data-bs-placement="right" title="Partner Profile">
+       href="{% url 'partner-portal:profile' %}" data-sidebar-tooltip="Partner Profile">
       {% include "components/icon.html" with name="profile" class="nav-icon" %}
       <span class="nav-text">Profile</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
+    {% endif %}
   </div>
-  {% endif %}
 </nav>
 
 <div class="sidebar-footer">
-  <div class="partner-card-summary mb-3 p-2 rounded-3 bg-body-tertiary border">
-    <div class="d-flex justify-content-between align-items-center mb-1">
-      <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
-      <span class="text-xs text-muted font-monospace">{{ partner.partner_code }}</span>
+  <div class="sidebar-profile-card">
+    <span class="avatar avatar-sm">{{ user.name|first|upper }}</span>
+    <div class="user-pill-info">
+      <span class="user-pill-name">{{ partner.business_name }}</span>
+      <span class="user-pill-role">{{ partner.get_status_display }} &middot; {{ partner.partner_code }}</span>
     </div>
-    <div class="fw-semibold text-truncate small" title="{{ partner.business_name }}">{{ partner.business_name }}</div>
-    <div class="text-xs text-secondary text-truncate">{{ partner.contact_person }}</div>
   </div>
-
   <form method="post" action="{% url 'accounts:logout' %}">
     {% csrf_token %}
-    <button class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center gap-2" type="submit">
+    <button class="btn btn-outline-secondary btn-sm w-100 sidebar-logout-btn" type="submit" data-sidebar-tooltip="Sign out">
       {% include "components/icon.html" with name="logout" class="nav-icon icon-sm" %}
-      <span class="nav-text">Logout</span>
+      <span class="nav-text">Sign out</span>
     </button>
   </form>
 </div>

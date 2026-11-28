@@ -1,10 +1,10 @@
-{% extends 'base.html' %}{% block title %}Sign in
+{% extends 'base.html' %}{% load static %}{% block title %}Sign in
 {% endblock %}
 {% block body %}<main class="login-page">
 <section class="login-story">
 <a class="brand" href="{% url 'accounts:login' %}">
-<span class="brand-mark" aria-hidden="true"><span class="brand-mark-letter">TM</span></span>
-<span class="brand-text"><span class="brand-title">TeacherMitra</span><span class="brand-subtitle">Education CRM</span></span>
+<span class="brand-mark brand-mark-logo" aria-hidden="true"><img src="{% static 'img/teachermitra-icon.png' %}" alt="" class="brand-logo-img"></span>
+<span class="brand-text"><span class="brand-title">Teacher<span>Mitra</span></span><span class="brand-subtitle">Education CRM</span></span>
 </a>
 <div>
 <span class="eyebrow">EDUCATION. OPPORTUNITY. POSSIBILITY.</span>

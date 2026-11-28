@@ -14,7 +14,7 @@
     <p>Age: {{ assessment.age|default:'—' }} years &middot; Assessment Date: {{ assessment.assessment_date|date:"d M Y" }}</p>
   </div>
 
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     {% if can_record_consent %}
       {% if assessment.consent_status == 'GRANTED' %}
       <a href="{% url 'assessments:consent_review' assessment.reference %}" class="btn btn-outline-secondary">
@@ -59,8 +59,9 @@
     {% if assessment.status == 'REVIEWED' or assessment.status == 'REPORT_GENERATED' %}
     <form method="post" action="{% url 'assessments:generate_report' assessment.reference %}" class="d-inline">
       {% csrf_token %}
+      <input type="hidden" name="schema" value="v3">
       <button type="submit" class="btn btn-primary">
-        Generate Report PDF
+        Generate V3 Report PDF
       </button>
     </form>
     {% endif %}
@@ -69,7 +70,7 @@
 </div>
 
 {# ── Status Banner ── #}
-<div class="card p-3 mb-4 border-0 shadow-sm bg-light">
+<div class="card p-3 mb-4 border-0 shadow-sm assessment-status-banner">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
       <span class="text-muted small d-block">Lifecycle Status</span>
@@ -169,8 +170,9 @@
         {% if consent_granted and assessment.status == 'REVIEWED' or consent_granted and assessment.status == 'REPORT_GENERATED' %}
         <form method="post" action="{% url 'assessments:generate_report' assessment.reference %}" class="d-inline">
           {% csrf_token %}
+          <input type="hidden" name="schema" value="v3">
           <button type="submit" class="btn btn-sm btn-primary">
-            Generate New Version
+            Generate New V3 Version
           </button>
         </form>
         {% endif %}
@@ -184,6 +186,7 @@
         <div class="list-group-item d-flex justify-content-between align-items-center py-3">
           <div>
             <span class="fw-bold">Version {{ rep.version }}.0</span>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">V3 Complete</span>
             <small class="text-muted d-block">Generated on {{ rep.generated_at|date:"d M Y H:i" }} by {{ rep.generated_by.name }}</small>
           </div>
           <div class="dropdown">
@@ -191,16 +194,29 @@
               <span>Download PDF</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+              <li><h6 class="dropdown-header">TeacherMitra V3 Complete Report</h6></li>
               <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en" target="_blank">
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=v3" target="_blank">
                   <span class="badge bg-primary-subtle text-primary border border-primary-subtle">EN</span>
-                  <span>Download PDF — English</span>
+                  <span>Download V3 PDF — English</span>
                 </a>
               </li>
               <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn" target="_blank">
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=v3" target="_blank">
                   <span class="badge bg-success-subtle text-success border border-success-subtle">BN</span>
-                  <span>PDF ডাউনলোড করুন — বাংলা</span>
+                  <span>V3 PDF ডাউনলোড করুন — বাংলা</span>
+                </a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li><h6 class="dropdown-header">Legacy Report (Archive)</h6></li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-1 small text-muted" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=v2" target="_blank">
+                  <span>Legacy PDF — English (v2)</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-1 small text-muted" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=v2" target="_blank">
+                  <span>Legacy PDF — বাংলা (v2)</span>
                 </a>
               </li>
             </ul>

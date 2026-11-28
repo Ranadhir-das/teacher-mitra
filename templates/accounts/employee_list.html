@@ -78,8 +78,13 @@
                 {% for employee in employees %}
                 <tr>
                     <td>
-                        <a class="employee-name" href="{% url 'accounts:employee-detail' employee.pk %}">{{ employee.name }}</a>
-                        <small class="d-block text-secondary">{{ employee.email }}</small>
+                        <div class="crm-entity-cell">
+                            <span class="crm-entity-avatar">{{ employee.name|first|upper }}</span>
+                            <div class="min-w-0">
+                                <a class="crm-entity-name employee-name" href="{% url 'accounts:employee-detail' employee.pk %}">{{ employee.name }}</a>
+                                <small class="d-block text-secondary">{{ employee.email }}</small>
+                            </div>
+                        </div>
                     </td>
                     <td>{{ employee.get_role_display }}</td>
                     <td>{{ employee.phone|default:'Not provided' }}</td>
