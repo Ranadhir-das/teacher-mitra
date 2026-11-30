@@ -568,6 +568,10 @@ def generate_report_view(request, reference):
     if schema_param and schema_param not in ("v2", "v12", "v3", "v3_complete", "v3_34page", "v3_final"):
         raise Http404("Unsupported report schema version.")
 
+    lang_param = request.POST.get("lang", "en").lower().strip() or "en"
+    if lang_param not in ("en", "bn"):
+        raise Http404("Unsupported language.")
+
     with transaction.atomic():
         # Re-check consent within transaction to prevent race conditions
         assessment.refresh_from_db()
@@ -584,6 +588,7 @@ def generate_report_view(request, reference):
         pdf_content, summary_data = generate_assessment_report(
             assessment,
             report_version=new_version,
+            language=lang_param,
             return_summary=True,
             schema_version=schema_param or None,
         )
@@ -608,7 +613,7 @@ def generate_report_view(request, reference):
             action="REPORT_GENERATED",
             new_state=assessment.status,
             notes=f"Generated PDF Assessment Report version {new_version}"
-                  + (f" ({schema_param})" if schema_param else "")
+                  + (f" ({schema_param}, {lang_param.upper()})" if schema_param else f" ({lang_param.upper()})")
                   + ".",
         )
 
@@ -621,7 +626,15 @@ def generate_report_view(request, reference):
             "assessments:report_download",
             kwargs={"reference": assessment.reference, "version": new_version},
         )
-        return redirect(f"{download_url}?lang=en&schema={schema_param}")
+        return redirect(f"{download_url}?lang={lang_param}&schema={schema_param}")
+    if lang_param != "en":
+        download_url = reverse(
+            "assessments:report_download",
+            kwargs={"reference": assessment.reference, "version": new_version},
+        )
+        if schema_param in ("v2", "v12"):
+            return redirect(f"{download_url}?lang={lang_param}&schema={schema_param}")
+        return redirect(f"{download_url}?lang={lang_param}")
     return redirect(
         "assessments:report_download",
         reference=assessment.reference,

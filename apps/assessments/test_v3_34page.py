@@ -817,3 +817,287 @@ class Final34PageReportTests(TestCase):
         def_report = AssessmentReport.objects.filter(assessment=assessment).order_by("-version").first()
         self.assertEqual(def_report.version, 3)
         self.assertNotEqual(def_report.summary_data.get("work_package_edition"), "v3.4-final-34page")
+
+    # Phase B UI Integration: Default selection preserved, 34-Page Illustrated EN/BN option
+    # wired to existing generate_report & report_download endpoints, and legacy V2/V12/V3 intact.
+    def test_12_phase_b_ui_controls_default_selection_and_bilingual_generation(self):
+        assessment = self._create_assessment("TM-34P-UIGEN", with_full_data=True)
+        assessment.status = Assessment.Status.REPORT_GENERATED
+        assessment.save(update_fields=["status"])
+        report = AssessmentReport.objects.create(
+            assessment=assessment,
+            version=1,
+            generated_by=self.admin,
+            summary_data={"work_package_edition": "v3.2-complete"},
+        )
+
+        admin_client = Client()
+        self.assertTrue(admin_client.login(email="admin34@teachermitra.com", password="testpassword123"))
+
+        detail_url = reverse("assessments:detail", args=[assessment.reference])
+        resp = admin_client.get(detail_url)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+
+        # 1. Existing default selection preserved in generate form & top bar
+        gen_url = reverse("assessments:generate_report", args=[assessment.reference])
+        self.assertIn(f'action="{gen_url}"', html)
+        self.assertIn('<option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>', html)
+        self.assertIn('<option value="en" selected>English</option>', html)
+        self.assertIn(
+            '<option value="v3_34page">34-Page Illustrated Report — English / Bengali</option>',
+            html,
+        )
+        self.assertIn('<option value="v2">Legacy Report (v2 / v12 Archive)</option>', html)
+
+        # 2. Download dropdown exposes existing V3 + new 34-Page EN/BN + Legacy v2 links
+        dl_v1 = reverse("assessments:report_download", args=[assessment.reference, report.version])
+        self.assertIn(f'{dl_v1}?lang=en&amp;schema=v3', html)
+        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=v3', html)
+        self.assertIn(f'{dl_v1}?lang=en&amp;schema=v3_34page', html)
+        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=v3_34page', html)
+        self.assertIn("34-Page Illustrated Report — English / Bengali", html)
+        self.assertIn(f'{dl_v1}?lang=en&amp;schema=v2', html)
+        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=v2', html)
+
+        # 3. POST generate_report with schema=v3_34page & lang=en redirects to EN 34-page download
+        post_en = admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
+        self.assertEqual(post_en.status_code, 302)
+        dl_v2 = reverse("assessments:report_download", args=[assessment.reference, 2])
+        self.assertEqual(post_en.url, f"{dl_v2}?lang=en&schema=v3_34page")
+        resp_en = admin_client.get(post_en.url)
+        self.assertEqual(resp_en.status_code, 200)
+        self.assertEqual(resp_en["Content-Type"], "application/pdf")
+        doc_en = pymupdf.open(stream=resp_en.content, filetype="pdf")
+        try:
+            self.assertEqual(doc_en.page_count, 34)
+        finally:
+            doc_en.close()
+
+        # 4. POST generate_report with schema=v3_34page & lang=bn redirects to BN 34-page download with Bengali font
+        post_bn = admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "bn"})
+        self.assertEqual(post_bn.status_code, 302)
+        dl_v3 = reverse("assessments:report_download", args=[assessment.reference, 3])
+        self.assertEqual(post_bn.url, f"{dl_v3}?lang=bn&schema=v3_34page")
+        resp_bn = admin_client.get(post_bn.url)
+        self.assertEqual(resp_bn.status_code, 200)
+        doc_bn = pymupdf.open(stream=resp_bn.content, filetype="pdf")
+        try:
+            self.assertEqual(doc_bn.page_count, 34)
+            fonts_bn = {f[3].lower() for p in doc_bn for f in p.get_fonts()}
+            self.assertTrue(any("bengali" in fn for fn in fonts_bn), f"Missing Bengali font: {fonts_bn}")
+        finally:
+            doc_bn.close()
+
+        # 5. Detail page renders edition badge for newly generated 34-page version
+        resp_after = admin_client.get(detail_url)
+        self.assertContains(resp_after, "34-Page Illustrated")
+
+        # 6. Invalid lang/schema rejected cleanly with 404
+        self.assertEqual(admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "fr"}).status_code, 404)
+        self.assertEqual(admin_client.post(gen_url, data={"schema": "invalid_schema"}).status_code, 404)
+
+        # 7. Existing V2, V12, and V3 downloads continue to work identically
+        for schema_q, expected_pages in [("v2", 20), ("v12", 20), ("v3", 33)]:
+            r_compat = admin_client.get(f"{dl_v1}?lang=en&schema={schema_q}")
+            self.assertEqual(r_compat.status_code, 200)
+            d_compat = pymupdf.open(stream=r_compat.content, filetype="pdf")
+            try:
+                self.assertEqual(d_compat.page_count, expected_pages)
+            finally:
+                d_compat.close()
+
+    # Phase B UI Security: Permission-gated controls (staff vs partner vs counsellor),
+    # unauthenticated redirect, cross-tenant denial, and strict consent gating.
+    def test_13_phase_b_ui_permissions_cross_tenant_and_consent_gating(self):
+        assessment = self._create_assessment("TM-34P-UIPERM", with_full_data=True)
+        assessment.status = Assessment.Status.REPORT_GENERATED
+        assessment.save(update_fields=["status"])
+        report = AssessmentReport.objects.create(
+            assessment=assessment,
+            version=1,
+            generated_by=self.admin,
+            summary_data={"work_package_edition": "v3.2-complete"},
+        )
+
+        detail_url = reverse("assessments:detail", args=[assessment.reference])
+        gen_url = reverse("assessments:generate_report", args=[assessment.reference])
+        dl_url = reverse("assessments:report_download", args=[assessment.reference, report.version])
+
+        # 1. Unauthenticated requests redirect to login (never expose UI or PDFs)
+        anon = Client()
+        for url in (detail_url, f"{dl_url}?lang=en&schema=v3_34page", f"{dl_url}?lang=bn&schema=v3_34page"):
+            r = anon.get(url)
+            self.assertEqual(r.status_code, 302)
+            self.assertIn("/accounts/login/", r.url)
+        r_anon_post = anon.post(gen_url, data={"schema": "v3_34page"})
+        self.assertEqual(r_anon_post.status_code, 302)
+        self.assertIn("/accounts/login/", r_anon_post.url)
+
+        # 2. Partner A (same centre, can_review=False): sees Download PDF options (including 34-page),
+        #    must NOT see top or panel Generate Report controls, and cannot POST generate_report.
+        partner_a_client = Client()
+        self.assertTrue(partner_a_client.login(email="staff34a@teachermitra.com", password="testpassword123"))
+        resp_pa = partner_a_client.get(detail_url)
+        self.assertEqual(resp_pa.status_code, 200)
+        html_pa = resp_pa.content.decode("utf-8")
+        self.assertNotIn('id="top-generate-report-form"', html_pa)
+        self.assertNotIn('id="panel-generate-report-form"', html_pa)
+        self.assertNotIn('id="report-schema-select"', html_pa)
+        self.assertNotIn("Generate Report PDF", html_pa)
+        self.assertNotIn("Generate V3 Report PDF", html_pa)
+        self.assertIn(f"{dl_url}?lang=en&amp;schema=v3_34page", html_pa)
+        self.assertIn(f"{dl_url}?lang=bn&amp;schema=v3_34page", html_pa)
+        # Permitted partner can download existing report in 34-page format
+        self.assertEqual(partner_a_client.get(f"{dl_url}?lang=en&schema=v3_34page").status_code, 200)
+        # Partner POST to generate_report must not create a new report
+        partner_a_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
+        self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), 1)
+
+        # 3. Assigned Counsellor (can_review=True) & Administrator with GRANTED consent:
+        #    both see top & panel generate forms (with V3 default) and can generate reports.
+        counsellor = User.objects.create_user(
+            email="counsellor34@teachermitra.com",
+            password="testpassword123",
+            name="Assigned Counsellor",
+            role=User.Role.COUNSELLOR,
+        )
+        assessment.assigned_counsellor = counsellor
+        assessment.save(update_fields=["assigned_counsellor"])
+        c_client = Client()
+        self.assertTrue(c_client.login(email="counsellor34@teachermitra.com", password="testpassword123"))
+        resp_c = c_client.get(detail_url)
+        self.assertEqual(resp_c.status_code, 200)
+        html_c = resp_c.content.decode("utf-8")
+        self.assertIn('id="top-generate-report-form"', html_c)
+        self.assertIn('id="panel-generate-report-form"', html_c)
+        self.assertIn('<option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>', html_c)
+        self.assertIn("34-Page Illustrated Report — English / Bengali", html_c)
+        post_c = c_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
+        self.assertEqual(post_c.status_code, 302)
+        self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), 2)
+
+        admin_client = Client()
+        self.assertTrue(admin_client.login(email="admin34@teachermitra.com", password="testpassword123"))
+        resp_adm = admin_client.get(detail_url)
+        self.assertEqual(resp_adm.status_code, 200)
+        html_adm = resp_adm.content.decode("utf-8")
+        self.assertIn('id="top-generate-report-form"', html_adm)
+        self.assertIn('id="panel-generate-report-form"', html_adm)
+        self.assertIn('<option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>', html_adm)
+        post_adm = admin_client.post(gen_url, data={"schema": "v3"})
+        self.assertEqual(post_adm.status_code, 302)
+        self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), 3)
+
+        # 4. Cross-tenant Partner B: blocked from detail (403), generate (403), and download (404)
+        partner_b_client = Client()
+        self.assertTrue(partner_b_client.login(email="staff34b@teachermitra.com", password="testpassword123"))
+        self.assertEqual(partner_b_client.get(detail_url).status_code, 403)
+        self.assertEqual(partner_b_client.post(gen_url, data={"schema": "v3_34page"}).status_code, 403)
+        self.assertEqual(partner_b_client.get(f"{dl_url}?lang=en&schema=v3_34page").status_code, 404)
+        self.assertEqual(partner_b_client.get(f"{dl_url}?lang=bn&schema=v3_34page").status_code, 404)
+
+        # 5. Consent gating: PENDING and REVOKED hide top form, panel form, and download controls
+        #    for both administrators and counsellors, and block direct POST & GET server-side.
+        baseline_count = AssessmentReport.objects.filter(assessment=assessment).count()
+        for bad_consent in (Assessment.ConsentStatus.PENDING, Assessment.ConsentStatus.REVOKED):
+            assessment.consent_status = bad_consent
+            assessment.save(update_fields=["consent_status"])
+            for role_client in (admin_client, c_client):
+                r_det = role_client.get(detail_url)
+                self.assertEqual(r_det.status_code, 200)
+                h_det = r_det.content.decode("utf-8")
+                self.assertNotIn('id="top-generate-report-form"', h_det)
+                self.assertNotIn('id="panel-generate-report-form"', h_det)
+                self.assertNotIn("Generate V3 Report PDF", h_det)
+                self.assertNotIn("Generate Report PDF", h_det)
+                self.assertNotIn('id="report-schema-select"', h_det)
+                self.assertNotIn("Download PDF", h_det)
+                self.assertNotIn("schema=v3_34page", h_det)
+                self.assertNotIn(dl_url, h_det)
+                # Direct POST requests without valid consent remain blocked server-side
+                for post_payload in ({}, {"schema": "v3"}, {"schema": "v3_34page", "lang": "en"}):
+                    r_post = role_client.post(gen_url, data=post_payload)
+                    self.assertEqual(r_post.status_code, 302)
+                    self.assertEqual(r_post.url, detail_url)
+                    self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), baseline_count)
+                # Direct GET report download requests remain blocked with 404
+                self.assertEqual(role_client.get(f"{dl_url}?lang=en&schema=v3_34page").status_code, 404)
+                self.assertEqual(role_client.get(f"{dl_url}?lang=bn&schema=v3_34page").status_code, 404)
+
+    # Phase B Safe Handling: Pre-review pending assessments hide generate controls;
+    # reviewed-but-incomplete assessments show honest incomplete notice & generate honest incomplete 34-page PDF.
+    def test_14_phase_b_ui_pending_and_incomplete_assessment_safe_handling(self):
+        admin_client = Client()
+        self.assertTrue(admin_client.login(email="admin34@teachermitra.com", password="testpassword123"))
+
+        # 1. Pre-review pending assessment (AWAITING_UPLOAD / AWAITING_REVIEW): no generate form rendered
+        pending = self._create_assessment("TM-34P-UIPND", with_full_data=False)
+        for pending_status in (Assessment.Status.AWAITING_UPLOAD, Assessment.Status.AWAITING_REVIEW):
+            pending.status = pending_status
+            pending.save(update_fields=["status"])
+            resp = admin_client.get(reverse("assessments:detail", args=[pending.reference]))
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode("utf-8")
+            self.assertNotIn('id="report-schema-select"', html)
+            self.assertNotIn("schema=v3_34page", html)
+
+        # 2. Reviewed assessment with incomplete questionnaire/fingerprints: shows honest notice and generates honest incomplete 34-page PDF
+        pending.status = Assessment.Status.REVIEWED
+        pending.save(update_fields=["status"])
+        resp_rev = admin_client.get(reverse("assessments:detail", args=[pending.reference]))
+        self.assertEqual(resp_rev.status_code, 200)
+        self.assertContains(resp_rev, 'id="report-incomplete-hint"')
+        self.assertContains(resp_rev, "34-Page Illustrated Report — English / Bengali")
+
+        gen_url = reverse("assessments:generate_report", args=[pending.reference])
+        post_inc = admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
+        self.assertEqual(post_inc.status_code, 302)
+        dl_inc = admin_client.get(post_inc.url)
+        self.assertEqual(dl_inc.status_code, 200)
+        doc_inc = pymupdf.open(stream=dl_inc.content, filetype="pdf")
+        try:
+            self.assertEqual(doc_inc.page_count, 34)
+            txt = "\n".join(p.get_text("text") for p in doc_inc)
+            self.assertNotIn("ILLUSTRATIVE — NOT A REAL FINGERPRINT", txt)
+            self.assertNotIn("Digital Distraction Assessment", txt)
+            self.assertIn("Pending", txt)
+        finally:
+            doc_inc.close()
+
+    # Phase B Redirect Compatibility: Verify exact pre-Phase-B redirect contracts for
+    # no schema, v2, v12, v3, and v3_34page (plus explicit BN opt-in).
+    def test_15_phase_b_generate_report_redirect_compatibility(self):
+        assessment = self._create_assessment("TM-34P-REDIR", with_full_data=True)
+        admin_client = Client()
+        self.assertTrue(admin_client.login(email="admin34@teachermitra.com", password="testpassword123"))
+        gen_url = reverse("assessments:generate_report", args=[assessment.reference])
+
+        cases = [
+            # (post_data, expected_query_suffix, expected_pages, expect_34p_edition)
+            ({}, "", 20, False),
+            ({"schema": "v2"}, "", 20, False),
+            ({"schema": "v12"}, "", 20, False),
+            ({"schema": "v3"}, "?lang=en&schema=v3", 33, False),
+            ({"schema": "v3_34page"}, "?lang=en&schema=v3_34page", 34, True),
+            ({"schema": "v3_34page", "lang": "bn"}, "?lang=bn&schema=v3_34page", 34, True),
+            ({"schema": "v2", "lang": "bn"}, "?lang=bn&schema=v2", 20, False),
+        ]
+        for expected_version, (payload, expected_qs, expected_pages, expect_34p) in enumerate(cases, start=1):
+            resp = admin_client.post(gen_url, data=payload)
+            self.assertEqual(resp.status_code, 302, f"Failed POST for payload={payload}")
+            base_dl = reverse("assessments:report_download", args=[assessment.reference, expected_version])
+            self.assertEqual(resp.url, f"{base_dl}{expected_qs}", f"Redirect mismatch for payload={payload}")
+            dl_resp = admin_client.get(resp.url)
+            self.assertEqual(dl_resp.status_code, 200)
+            self.assertEqual(dl_resp["Content-Type"], "application/pdf")
+            doc = pymupdf.open(stream=dl_resp.content, filetype="pdf")
+            try:
+                self.assertEqual(doc.page_count, expected_pages, f"Page count mismatch for payload={payload}")
+            finally:
+                doc.close()
+            rep = AssessmentReport.objects.get(assessment=assessment, version=expected_version)
+            if expect_34p:
+                self.assertEqual(rep.summary_data.get("work_package_edition"), "v3.4-final-34page")
+            else:
+                self.assertNotEqual(rep.summary_data.get("work_package_edition"), "v3.4-final-34page")
