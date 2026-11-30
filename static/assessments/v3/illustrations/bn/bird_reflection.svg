@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 134" role="img" aria-label="Four Bird Reflection Quartet">
+  <title>Four Bird Reflection Quartet</title>
+
+  <rect x="2" y="2" width="656" height="130" rx="16" fill="#fffbeb" stroke="#fde68a" stroke-width="2"/>
+  <path d="M24 102 Q330 88 636 102" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(46, 14)">
+    <circle cx="52" cy="46" r="32" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+    <ellipse cx="52" cy="54" rx="17" ry="19" fill="#b45309"/><circle cx="52" cy="36" r="13" fill="#ffffff"/>
+    <polygon points="48,37 56,37 52,44" fill="#f59e0b"/><circle cx="47" cy="34" r="2.2" fill="#0f172a"/><circle cx="57" cy="34" r="2.2" fill="#0f172a"/>
+    <text x="52" y="108" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13" font-weight="bold" fill="#92400e">ঈগল</text>
+  </g>
+  <g transform="translate(204, 14)">
+    <circle cx="52" cy="46" r="32" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+    <ellipse cx="52" cy="52" rx="18" ry="20" fill="#1d4ed8"/>
+    <polygon points="38,34 42,24 47,33" fill="#1d4ed8"/><polygon points="66,34 62,24 57,33" fill="#1d4ed8"/>
+    <circle cx="45" cy="41" r="7" fill="#ffffff"/><circle cx="59" cy="41" r="7" fill="#ffffff"/>
+    <circle cx="45" cy="41" r="3" fill="#0f172a"/><circle cx="59" cy="41" r="3" fill="#0f172a"/>
+    <polygon points="49,47 55,47 52,52" fill="#f59e0b"/>
+    <text x="52" y="108" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13" font-weight="bold" fill="#1e40af">পেঁচা</text>
+  </g>
+  <g transform="translate(362, 14)">
+    <circle cx="52" cy="46" r="32" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2.5"/>
+    <circle cx="34" cy="38" r="8" fill="#14b8a6"/><circle cx="52" cy="28" r="8" fill="#8b5cf6"/><circle cx="70" cy="38" r="8" fill="#0ea5e9"/>
+    <ellipse cx="52" cy="55" rx="14" ry="17" fill="#6d28d9"/><circle cx="52" cy="39" r="10" fill="#7c3aed"/>
+    <circle cx="48" cy="38" r="2" fill="#ffffff"/><circle cx="56" cy="38" r="2" fill="#ffffff"/>
+    <polygon points="50,42 54,42 52,47" fill="#fbbf24"/>
+    <text x="52" y="108" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13" font-weight="bold" fill="#6d28d9">ময়ূর</text>
+  </g>
+  <g transform="translate(518, 14)">
+    <circle cx="52" cy="46" r="32" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <ellipse cx="52" cy="54" rx="18" ry="15" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+    <circle cx="46" cy="38" r="11" fill="#ffffff" stroke="#15803d" stroke-width="2"/><circle cx="43" cy="37" r="2" fill="#0f172a"/>
+    <polygon points="35,38 28,40 35,43" fill="#f59e0b"/><path d="M56 50 Q70 40 72 56 Q62 60 56 50 Z" fill="#86efac"/>
+    <text x="52" y="108" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13" font-weight="bold" fill="#15803d">ঘুঘু</text>
+  </g>
+
+</svg>

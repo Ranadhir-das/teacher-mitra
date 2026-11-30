@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 142" role="img" aria-label="Scientific Firewall Diagram">
+  <title>Scientific Firewall Diagram</title>
+
+  <rect x="2" y="2" width="656" height="138" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="16" y="16" width="194" height="110" rx="12" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="54" cy="68" r="22" fill="#ffffff" stroke="#0284c7" stroke-width="2.2"/>
+  <path d="M44 74 C44 60, 64 60, 64 74 M48 76 C48 65, 60 65, 60 76" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="142" y="54" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#0369a1">Physical Anatomy</text>
+  <text x="142" y="74" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" fill="#334155">Ridge Patterns</text>
+  <text x="142" y="92" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.2" fill="#334155">Documentary Only</text>
+
+  <g transform="translate(274, 22)">
+    <path d="M56 6 L100 20 L100 54 C100 76, 78 90, 56 98 C34 90, 12 76, 12 54 L12 20 Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3"/>
+    <path d="M40 52 L51 63 L73 39" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <line x1="214" y1="71" x2="274" y2="71" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="5 5"/>
+  <circle cx="244" cy="71" r="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+  <line x1="239" y1="66" x2="249" y2="76" stroke="#dc2626" stroke-width="2.5"/><line x1="249" y1="66" x2="239" y2="76" stroke="#dc2626" stroke-width="2.5"/>
+
+  <line x1="386" y1="71" x2="446" y2="71" stroke="#10b981" stroke-width="2.6"/>
+  <circle cx="416" cy="71" r="12" fill="#dcfce7" stroke="#10b981" stroke-width="2"/>
+  <path d="M411 71 L415 75 L422 67" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+
+  <rect x="450" y="16" width="194" height="110" rx="12" fill="#f0fdf4" stroke="#4ade80" stroke-width="2"/>
+  <circle cx="488" cy="68" r="22" fill="#ffffff" stroke="#16a34a" stroke-width="2.2"/>
+  <rect x="478" y="57" width="20" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+  <line x1="482" y1="64" x2="494" y2="64" stroke="#15803d" stroke-width="2"/><line x1="482" y1="70" x2="492" y2="70" stroke="#15803d" stroke-width="2"/>
+  <text x="576" y="54" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#15803d">Student Reflection</text>
+  <text x="576" y="74" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" fill="#334155">Questionnaire Data</text>
+  <text x="576" y="92" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.2" fill="#334155">Growth &amp; Guidance</text>
+
+</svg>

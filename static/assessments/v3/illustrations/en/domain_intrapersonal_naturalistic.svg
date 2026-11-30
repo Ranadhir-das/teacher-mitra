@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 114" role="img" aria-label="Intrapersonal and Naturalistic Domains">
+  <title>Intrapersonal and Naturalistic Domains</title>
+
+  <rect x="2" y="2" width="320" height="110" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+  <rect x="338" y="2" width="320" height="110" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+  <g transform="translate(24, 20)">
+    <rect x="12" y="10" width="48" height="56" rx="8" fill="#ffffff" stroke="#6d28d9" stroke-width="2.4"/>
+    <line x1="22" y1="26" x2="50" y2="26" stroke="#c4b5fd" stroke-width="2.5"/><line x1="22" y1="36" x2="46" y2="36" stroke="#c4b5fd" stroke-width="2.5"/>
+    <circle cx="56" cy="14" r="9" fill="#fde047" stroke="#eab308" stroke-width="1.8"/>
+  </g>
+  <text x="208" y="48" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="13.5" font-weight="bold" fill="#5b21b6">Intrapersonal</text>
+  <text x="208" y="71" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" fill="#475569">Self-Awareness &amp; Journals</text>
+  <g transform="translate(360, 18)">
+    <path d="M22 64 L52 64 L48 48 L26 48 Z" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+    <line x1="37" y1="48" x2="37" y2="24" stroke="#15803d" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M37 34 C20 34, 18 16, 36 22 Z" fill="#22c55e"/><path d="M37 30 C54 30, 56 12, 38 18 Z" fill="#16a34a"/>
+    <circle cx="56" cy="18" r="4" fill="#38bdf8"/><circle cx="62" cy="18" r="4" fill="#f59e0b"/>
+  </g>
+  <text x="546" y="48" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="13.5" font-weight="bold" fill="#15803d">Naturalistic</text>
+  <text x="546" y="71" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" fill="#475569">Nature, Ecology &amp; Science</text>
+
+</svg>

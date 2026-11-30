@@ -50,11 +50,11 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
-      - name: Run TeacherMitra V3 Linux PDF Release Gate (Completed/Pending EN & BN + Legacy + Consent)
+      - name: Run TeacherMitra V3 & 34-Page Linux PDF Release Gate (EN & BN + Page 8/29 + Legacy + Consent)
         env:
           V3_GATE_OUT_DIR: ${{ runner.temp }}/v3-linux-pdfs-${{ matrix.database }}
         run: python deploy/scripts/verify_v3_linux_pdf_gate.py
-      - name: Upload Linux V3 PDF verification artifacts
+      - name: Upload Linux V3 & 34-Page PDF verification artifacts
         if: matrix.database == 'postgres'
         uses: actions/upload-artifact@v4
         with:
@@ -74,6 +74,7 @@ jobs:
           python manage.py check --deploy --fail-level ERROR
           python -m gunicorn --check-config --config deploy/gunicorn.conf.py config.wsgi:application
           python manage.py collectstatic --noinput
+          python -c "from pathlib import Path; from apps.assessments.services.v3_complete_report.asset_loader import get_asset_register; reg = get_asset_register(); assert len(reg) == 60, len(reg); missing = [e['file'] for e in reg if not (Path('/tmp/teachermitra-static/assessments/v3') / e['file']).is_file()]; assert not missing, f'Missing collected V3 SVGs: {missing}'; print('Collected all 60 V3 34-page SVG assets cleanly.')"
       - name: Shell and dependency checks
         run: |
           for script in deploy/scripts/*.sh; do bash -n "$script"; done

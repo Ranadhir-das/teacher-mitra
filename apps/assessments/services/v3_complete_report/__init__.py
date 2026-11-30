@@ -33,6 +33,9 @@ from apps.assessments.services.v3_complete_report.context_builder import (
     resolve_work_package_edition,
     build_v3_report_context,
 )
+from apps.assessments.services.v3_complete_report.asset_loader import (
+    get_asset_register,
+)
 from apps.assessments.services.v3_complete_report.pages import (
     build_part1_foundation_pages,
     build_part2_biometrics_pages,
@@ -41,6 +44,8 @@ from apps.assessments.services.v3_complete_report.pages import (
     build_part5_academic_careers_pages,
     build_part6_action_plan_pages,
     build_part7_governance_pages,
+    build_final34_parts_1_to_3,
+    build_final34_parts_4_to_6,
 )
 from apps.assessments.services.v3_complete_report.styles import (
     build_v3_complete_stylesheet,
@@ -75,20 +80,24 @@ def generate_v3_complete_html_report(
     lang = ctx["lang"]
 
     all_descriptors: List[Dict[str, Any]] = []
-    part1_descriptors = build_part1_foundation_pages(ctx, all_descriptors)
-    part2_descriptors = build_part2_biometrics_pages(ctx)
-    all_descriptors.extend(part1_descriptors)
-    all_descriptors.extend(part2_descriptors)
+    if effective_wp in ("v3_34page", "v3_final", "final_34", "v3_illustrated"):
+        all_descriptors.extend(build_final34_parts_1_to_3(ctx, all_descriptors))
+        all_descriptors.extend(build_final34_parts_4_to_6(ctx))
+    else:
+        part1_descriptors = build_part1_foundation_pages(ctx, all_descriptors)
+        part2_descriptors = build_part2_biometrics_pages(ctx)
+        all_descriptors.extend(part1_descriptors)
+        all_descriptors.extend(part2_descriptors)
 
-    if effective_wp in ("p3b", "p3_b", "p3b1", "p3_b1", "complete_p3b"):
-        part4_descriptors = build_part4_activity_domains_pages(ctx)
-        all_descriptors.extend(part4_descriptors)
-    elif effective_wp in ("complete", "v3", "v3_complete", "p3f", "p3g", "full"):
-        all_descriptors.extend(build_part3_study_reflection_pages(ctx))
-        all_descriptors.extend(build_part4_activity_domains_pages(ctx))
-        all_descriptors.extend(build_part5_academic_careers_pages(ctx))
-        all_descriptors.extend(build_part6_action_plan_pages(ctx))
-        all_descriptors.extend(build_part7_governance_pages(ctx))
+        if effective_wp in ("p3b", "p3_b", "p3b1", "p3_b1", "complete_p3b"):
+            part4_descriptors = build_part4_activity_domains_pages(ctx)
+            all_descriptors.extend(part4_descriptors)
+        elif effective_wp in ("complete", "v3", "v3_complete", "p3f", "p3g", "full"):
+            all_descriptors.extend(build_part3_study_reflection_pages(ctx))
+            all_descriptors.extend(build_part4_activity_domains_pages(ctx))
+            all_descriptors.extend(build_part5_academic_careers_pages(ctx))
+            all_descriptors.extend(build_part6_action_plan_pages(ctx))
+            all_descriptors.extend(build_part7_governance_pages(ctx))
 
     total_pages = len(all_descriptors)
 
@@ -146,6 +155,7 @@ def generate_v3_complete_html_report(
         "questionnaire_status": ctx["q_status"],
         "fingerprint_review_status": ctx["fp_summary"],
         "toc_entries": toc_entries,
+        "asset_register": get_asset_register() if effective_wp in ("v3_34page", "v3_final", "final_34", "v3_illustrated") else [],
         "sections": {
             "archetype": ctx["archetype_data"],
             "learning_preferences": ctx["pref_data"],

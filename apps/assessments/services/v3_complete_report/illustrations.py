@@ -464,67 +464,90 @@ def _svg_pattern_landmarks_triptych(is_bn: bool = False) -> str:
     """
     SVG-09: Page 8 Three-Panel Primary Pattern Archetypes (Arch, Loop, Whorl)
     highlighting Core and Delta Triradius landmarks.
+    Each card's explanatory copy is wrapped onto measured 2-line blocks strictly
+    inside its 218px card width (>= 18pt inner side margins, >= 8.2pt print font).
     """
     font_fam = "'Noto Sans Bengali', sans-serif" if is_bn else "'Segoe UI', sans-serif"
-    arch_t = (
-        "১. আর্চ পরিবার (Arch) • ডেল্টা = ০",
-        "ঢেউয়ের মতো একপাশ থেকে অন্যপাশে প্রবাহ",
-        "কোনো কেন্দ্রীয় কোর বা লাল ডেল্টা কোণ নেই",
-    ) if is_bn else (
-        "1. Arch Family (Delta = 0)",
-        "Continuous wave-like ridge flow across digit",
-        "Zero central core & zero delta triradius points",
-    )
-    loop_t = (
-        "২. লুপ পরিবার (Loop) • ডেল্টা = ১",
-        "কেন্দ্রীয় কোর ঘিরে ইউ-টার্ন রেখার প্রবাহ",
-        "১টি সবুজ কোর বিন্দু ও ১টি লাল ডেল্টা ত্রিভুজ",
-    ) if is_bn else (
-        "2. Loop Family (Delta = 1)",
-        "Recurving ridge lines loop around central core",
-        "1 central core landmark & 1 red delta triradius",
-    )
-    whorl_t = (
-        "৩. হোর্ল পরিবার (Whorl) • ডেল্টা ≥ ২",
-        "কেন্দ্রীয় বৃত্তাকার বা সর্পিল রেখার আবর্তন",
-        "১টি কেন্দ্রীয় কোর ও ২টি লাল ডেল্টা ত্রিভুজ",
-    ) if is_bn else (
-        "3. Whorl Family (Delta >= 2)",
-        "Concentric or spiral ridge circuits",
-        "Central core surrounded by 2+ red delta triradii",
-    )
+    if is_bn:
+        arch_t = (
+            "১. আর্চ পরিবার • ডেল্টা = ০",
+            "ঢেউয়ের মতো একপাশ থেকে",
+            "অন্যপাশে রেখার প্রবাহ",
+            "কোনো কেন্দ্রীয় কোর বা",
+            "লাল ডেল্টা কোণ থাকে না",
+        )
+        loop_t = (
+            "২. লুপ পরিবার • ডেল্টা = ১",
+            "কেন্দ্রীয় কোর ঘিরে ইউ-টার্ন",
+            "বাঁকানো রেখার প্রবাহ",
+            "১টি সবুজ কোর বিন্দু ও",
+            "১টি লাল ডেল্টা ত্রিভুজ",
+        )
+        whorl_t = (
+            "৩. হোর্ল পরিবার • ডেল্টা ≥ ২",
+            "কেন্দ্রীয় বৃত্তাকার বা সর্পিল",
+            "রেখার পূর্ণ আবর্তন",
+            "১টি কেন্দ্রীয় কোর ও",
+            "২টি বা বেশি লাল ডেল্টা",
+        )
+    else:
+        arch_t = (
+            "1. Arch Family (Delta = 0)",
+            "Wave-like ridge flow across",
+            "the fingertip without loops",
+            "Zero central core landmark",
+            "&amp; zero delta triradii",
+        )
+        loop_t = (
+            "2. Loop Family (Delta = 1)",
+            "Recurving ridges turn back",
+            "around a central core point",
+            "1 teal core landmark &amp;",
+            "1 red delta triradius",
+        )
+        whorl_t = (
+            "3. Whorl Family (Delta >= 2)",
+            "Concentric or spiral ridge",
+            "circuits enclosing the center",
+            "1 central core surrounded",
+            "by 2+ red delta triradii",
+        )
 
     return f"""
-    <svg width="100%" height="156" viewBox="0 0 680 162" xmlns="http://www.w3.org/2000/svg">
+    <svg style="width:100%; height:auto; display:block;" viewBox="0 0 680 226" xmlns="http://www.w3.org/2000/svg">
         <!-- Arch Panel -->
-        <rect x="2" y="4" width="218" height="154" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
-        <g transform="translate(61, 14)">
+        <rect x="2" y="4" width="218" height="218" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+        <g transform="translate(61, 10)">
             <path d="M2 78 Q50 10 98 78" fill="none" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M10 85 Q50 24 90 85" fill="none" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M18 91 Q50 38 82 91" fill="none" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M26 96 Q50 52 74 96" fill="none" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M35 100 Q50 66 65 100" fill="none" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/>
         </g>
-        <text x="111" y="123" font-family="{font_fam}" font-size="9.4" font-weight="bold" fill="#b45309" text-anchor="middle">{arch_t[0]}</text>
-        <text x="111" y="138" font-family="{font_fam}" font-size="8.2" fill="#334155" text-anchor="middle">{arch_t[1]}</text>
-        <text x="111" y="151" font-family="{font_fam}" font-size="7.8" fill="#64748b" text-anchor="middle">{arch_t[2]}</text>
+        <text x="111" y="129" font-family="{font_fam}" font-size="11.8" font-weight="bold" fill="#b45309" text-anchor="middle">{arch_t[0]}</text>
+        <text x="111" y="150" font-family="{font_fam}" font-size="11.0" fill="#1e293b" text-anchor="middle">{arch_t[1]}</text>
+        <text x="111" y="166" font-family="{font_fam}" font-size="11.0" fill="#1e293b" text-anchor="middle">{arch_t[2]}</text>
+        <text x="111" y="188" font-family="{font_fam}" font-size="10.8" fill="#475569" text-anchor="middle">{arch_t[3]}</text>
+        <text x="111" y="204" font-family="{font_fam}" font-size="10.8" fill="#475569" text-anchor="middle">{arch_t[4]}</text>
 
         <!-- Loop Panel -->
-        <rect x="231" y="4" width="218" height="154" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
-        <g transform="translate(290, 14)">
+        <rect x="231" y="4" width="218" height="218" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+        <g transform="translate(290, 10)">
             <path d="M92 82 C92 14, 14 14, 20 68 C22 86, 56 88, 94 90" fill="none" stroke="#0f766e" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M90 73 C84 28, 28 28, 30 64 C32 76, 58 78, 90 81" fill="none" stroke="#0f766e" stroke-width="2.6" stroke-linecap="round"/>
             <path d="M86 64 C76 42, 42 42, 44 61 C46 70, 62 70, 86 72" fill="none" stroke="#0f766e" stroke-width="2.6" stroke-linecap="round"/>
             <circle cx="56" cy="55" r="4" fill="#0d9488"/>
             <polygon points="14,77 23,91 5,91" fill="#dc2626"/>
         </g>
-        <text x="340" y="123" font-family="{font_fam}" font-size="9.4" font-weight="bold" fill="#0f766e" text-anchor="middle">{loop_t[0]}</text>
-        <text x="340" y="138" font-family="{font_fam}" font-size="8.2" fill="#334155" text-anchor="middle">{loop_t[1]}</text>
-        <text x="340" y="151" font-family="{font_fam}" font-size="7.8" fill="#64748b" text-anchor="middle">{loop_t[2]}</text>
+        <text x="340" y="129" font-family="{font_fam}" font-size="11.8" font-weight="bold" fill="#0f766e" text-anchor="middle">{loop_t[0]}</text>
+        <text x="340" y="150" font-family="{font_fam}" font-size="11.0" fill="#1e293b" text-anchor="middle">{loop_t[1]}</text>
+        <text x="340" y="166" font-family="{font_fam}" font-size="11.0" fill="#1e293b" text-anchor="middle">{loop_t[2]}</text>
+        <text x="340" y="188" font-family="{font_fam}" font-size="10.8" fill="#475569" text-anchor="middle">{loop_t[3]}</text>
+        <text x="340" y="204" font-family="{font_fam}" font-size="10.8" fill="#475569" text-anchor="middle">{loop_t[4]}</text>
 
         <!-- Whorl Panel -->
-        <rect x="460" y="4" width="218" height="154" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
-        <g transform="translate(522, 14)">
+        <rect x="460" y="4" width="218" height="218" rx="9" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+        <g transform="translate(522, 10)">
             <circle cx="47" cy="54" r="37" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
             <circle cx="47" cy="54" r="27" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
             <circle cx="47" cy="54" r="17" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
@@ -533,64 +556,66 @@ def _svg_pattern_landmarks_triptych(is_bn: bool = False) -> str:
             <polygon points="7,79 16,93 -2,93" fill="#dc2626"/>
             <polygon points="87,79 96,93 78,93" fill="#dc2626"/>
         </g>
-        <text x="569" y="123" font-family="{font_fam}" font-size="9.4" font-weight="bold" fill="#1e3a8a" text-anchor="middle">{whorl_t[0]}</text>
-        <text x="569" y="138" font-family="{font_fam}" font-size="8.2" fill="#334155" text-anchor="middle">{whorl_t[1]}</text>
-        <text x="569" y="151" font-family="{font_fam}" font-size="7.8" fill="#64748b" text-anchor="middle">{whorl_t[2]}</text>
+        <text x="569" y="129" font-family="{font_fam}" font-size="11.8" font-weight="bold" fill="#1e3a8a" text-anchor="middle">{whorl_t[0]}</text>
+        <text x="569" y="150" font-family="{font_fam}" font-size="11.0" fill="#1e293b" text-anchor="middle">{whorl_t[1]}</text>
+        <text x="569" y="166" font-family="{font_fam}" font-size="11.0" fill="#1e293b" text-anchor="middle">{whorl_t[2]}</text>
+        <text x="569" y="188" font-family="{font_fam}" font-size="10.8" fill="#475569" text-anchor="middle">{whorl_t[3]}</text>
+        <text x="569" y="204" font-family="{font_fam}" font-size="10.8" fill="#475569" text-anchor="middle">{whorl_t[4]}</text>
     </svg>
     """
 
 
 def _svg_hand_orientation_right(is_bn: bool = False) -> str:
-    """SVG-10: Page 9 Right-Hand Palmar Orientation Strip (Digits R1 to R5)."""
+    """SVG-10: Page 9 Right-Hand Palmar Orientation Strip (Digits R1 to R5) — >=8.5pt print legibility."""
     font_fam = "'Noto Sans Bengali', sans-serif" if is_bn else "'Segoe UI', sans-serif"
     digits = [
-        ("R1", "ডান বৃদ্ধাঙ্গুলি (Thumb)" if is_bn else "Right Thumb"),
-        ("R2", "ডান তর্জনী (Index)" if is_bn else "Right Index"),
-        ("R3", "ডান মধ্যমা (Middle)" if is_bn else "Right Middle"),
-        ("R4", "ডান অনামিকা (Ring)" if is_bn else "Right Ring"),
-        ("R5", "ডান কনিষ্ঠা (Little)" if is_bn else "Right Little"),
+        ("R1", "ডান বৃদ্ধাঙ্গুলি" if is_bn else "Right Thumb"),
+        ("R2", "ডান তর্জনী" if is_bn else "Right Index"),
+        ("R3", "ডান মধ্যমা" if is_bn else "Right Middle"),
+        ("R4", "ডান অনামিকা" if is_bn else "Right Ring"),
+        ("R5", "ডান কনিষ্ঠা" if is_bn else "Right Little"),
     ]
     pills = ""
     for idx, (code, lbl) in enumerate(digits):
         x = 12 + idx * 133
-        cx = x + 62
+        cx = x + 64
         pills += f"""
-        <rect x="{x}" y="8" width="124" height="36" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3"/>
-        <circle cx="{x+18}" cy="26" r="10" fill="#1e3a8a"/>
-        <text x="{x+18}" y="29.5" font-family="{font_fam}" font-size="8.2" font-weight="bold" fill="#ffffff" text-anchor="middle">{code}</text>
-        <text x="{cx+10}" y="29.5" font-family="{font_fam}" font-size="8.2" font-weight="bold" fill="#1e3a8a" text-anchor="middle">{lbl}</text>
+        <rect x="{x}" y="8" width="125" height="40" rx="7" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+        <circle cx="{x+19}" cy="28" r="12" fill="#1e3a8a"/>
+        <text x="{x+19}" y="32" font-family="{font_fam}" font-size="11.2" font-weight="bold" fill="#ffffff" text-anchor="middle">{code}</text>
+        <text x="{cx+12}" y="32" font-family="{font_fam}" font-size="11.2" font-weight="bold" fill="#1e3a8a" text-anchor="middle">{lbl}</text>
         """
     return f"""
-    <svg width="100%" height="50" viewBox="0 0 680 52" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="2" width="676" height="48" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+    <svg width="100%" height="56" viewBox="0 0 680 56" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="676" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
         {pills}
     </svg>
     """
 
 
 def _svg_hand_orientation_left(is_bn: bool = False) -> str:
-    """SVG-11: Page 10 Left-Hand Palmar Orientation Strip (Digits L1 to L5)."""
+    """SVG-11: Page 10 Left-Hand Palmar Orientation Strip (Digits L1 to L5) — >=8.5pt print legibility."""
     font_fam = "'Noto Sans Bengali', sans-serif" if is_bn else "'Segoe UI', sans-serif"
     digits = [
-        ("L1", "বাম বৃদ্ধাঙ্গুলি (Thumb)" if is_bn else "Left Thumb"),
-        ("L2", "বাম তর্জনী (Index)" if is_bn else "Left Index"),
-        ("L3", "বাম মধ্যমা (Middle)" if is_bn else "Left Middle"),
-        ("L4", "বাম অনামিকা (Ring)" if is_bn else "Left Ring"),
-        ("L5", "বাম কনিষ্ঠা (Little)" if is_bn else "Left Little"),
+        ("L1", "বাম বৃদ্ধাঙ্গুলি" if is_bn else "Left Thumb"),
+        ("L2", "বাম তর্জনী" if is_bn else "Left Index"),
+        ("L3", "বাম মধ্যমা" if is_bn else "Left Middle"),
+        ("L4", "বাম অনামিকা" if is_bn else "Left Ring"),
+        ("L5", "বাম কনিষ্ঠা" if is_bn else "Left Little"),
     ]
     pills = ""
     for idx, (code, lbl) in enumerate(digits):
         x = 12 + idx * 133
-        cx = x + 62
+        cx = x + 64
         pills += f"""
-        <rect x="{x}" y="8" width="124" height="36" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.3"/>
-        <circle cx="{x+18}" cy="26" r="10" fill="#0f766e"/>
-        <text x="{x+18}" y="29.5" font-family="{font_fam}" font-size="8.2" font-weight="bold" fill="#ffffff" text-anchor="middle">{code}</text>
-        <text x="{cx+10}" y="29.5" font-family="{font_fam}" font-size="8.2" font-weight="bold" fill="#0f766e" text-anchor="middle">{lbl}</text>
+        <rect x="{x}" y="8" width="125" height="40" rx="7" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.4"/>
+        <circle cx="{x+19}" cy="28" r="12" fill="#0f766e"/>
+        <text x="{x+19}" y="32" font-family="{font_fam}" font-size="11.2" font-weight="bold" fill="#ffffff" text-anchor="middle">{code}</text>
+        <text x="{cx+12}" y="32" font-family="{font_fam}" font-size="11.2" font-weight="bold" fill="#0f766e" text-anchor="middle">{lbl}</text>
         """
     return f"""
-    <svg width="100%" height="50" viewBox="0 0 680 52" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="2" width="676" height="48" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+    <svg width="100%" height="56" viewBox="0 0 680 56" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="676" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
         {pills}
     </svg>
     """
@@ -619,6 +644,7 @@ def _svg_mi_polar_radar(mi_domains: Dict[str, Any], is_bn: bool = False) -> str:
     max_r = 82.0
 
     rings_svg = ""
+    ring_labels_svg = ""
     for pct, r_lbl in ((0.25, "25%"), (0.50, "50%"), (0.75, "75%"), (1.0, "100%")):
         rr = max_r * pct
         stroke_col = "#94a3b8" if pct in (0.50, 1.0) else "#cbd5e1"
@@ -628,13 +654,13 @@ def _svg_mi_polar_radar(mi_domains: Dict[str, Any], is_bn: bool = False) -> str:
             f'stroke="{stroke_col}" stroke-width="1.2"{dash_attr}/>'
         )
         # Place 25%, 50%, 75%, 100% ring scale pills along upper-left ray (-113 deg);
-        # nudge 25% slightly left so it never touches the center 'Awaiting Responses' box in pending mode
+        # drawn ABOVE spokes_svg so radial spokes never cut across the ring labels
         ang_lbl = math.radians(-113.0)
         rx = cx + rr * math.cos(ang_lbl) - (10.0 if pct == 0.25 else 0.0)
         ry = cy + rr * math.sin(ang_lbl) - (3.5 if pct == 0.25 else 0.0)
         lbl_s = to_bengali_digits(r_lbl) if is_bn else r_lbl
-        rings_svg += f"""
-        <rect x="{rx-21:.1f}" y="{ry-8.5:.1f}" width="42" height="16.5" rx="4" fill="#ffffff" fill-opacity="0.94" stroke="#cbd5e1" stroke-width="0.9"/>
+        ring_labels_svg += f"""
+        <rect x="{rx-21:.1f}" y="{ry-8.5:.1f}" width="42" height="16.5" rx="4" fill="#ffffff" fill-opacity="0.96" stroke="#cbd5e1" stroke-width="0.9"/>
         <text x="{rx:.1f}" y="{ry+3.6:.1f}" font-family="{font_fam}" font-size="11.2" font-weight="bold" fill="#1e293b" text-anchor="middle">{lbl_s}</text>
         """
 
@@ -706,13 +732,14 @@ def _svg_mi_polar_radar(mi_domains: Dict[str, Any], is_bn: bool = False) -> str:
         else "Teal Polygon = Reported Interest • Rings = 25%, 50%, 75%, 100% • Center = Valid 0.0%"
     )
     return f"""
-    <svg width="100%" height="292" viewBox="0 0 500 292" xmlns="http://www.w3.org/2000/svg">
+    <svg style="width:100%; height:auto; max-height:92mm; display:block;" viewBox="0 0 500 292" xmlns="http://www.w3.org/2000/svg">
         <rect x="2" y="2" width="496" height="288" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
         <rect x="2" y="2" width="496" height="28" rx="9" fill="#1e3a8a"/>
         <text x="250" y="20" font-family="{font_fam}" font-size="12.2" font-weight="bold" fill="#ffffff" text-anchor="middle">{title_txt}</text>
         {rings_svg}
         {spokes_svg}
         {poly_svg}
+        {ring_labels_svg}
         {labels_svg}
         <rect x="10" y="261" width="480" height="23" rx="5" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.1"/>
         <text x="250" y="276.5" font-family="{font_fam}" font-size="11.0" font-weight="bold" fill="#0f766e" text-anchor="middle">{leg_txt}</text>

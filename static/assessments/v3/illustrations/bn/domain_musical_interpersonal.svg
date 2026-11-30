@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 114" role="img" aria-label="Musical and Interpersonal Domains">
+  <title>Musical and Interpersonal Domains</title>
+
+  <rect x="2" y="2" width="320" height="110" rx="14" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="2"/>
+  <rect x="338" y="2" width="320" height="110" rx="14" fill="#f0fdfa" stroke="#5eead4" stroke-width="2"/>
+  <g transform="translate(24, 20)">
+    <circle cx="36" cy="36" r="28" fill="#ffffff" stroke="#db2777" stroke-width="2.4"/>
+    <circle cx="28" cy="48" r="6" fill="#ec4899"/><circle cx="48" cy="43" r="6" fill="#0ea5e9"/>
+    <path d="M34 48 L34 22 L54 17 L54 43" fill="none" stroke="#be185d" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="208" y="48" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13.5" font-weight="bold" fill="#be185d">সংগীত ও ছন্দ</text>
+  <text x="208" y="71" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="11.5" fill="#475569">সুর, তাল, গান ও শ্রবণ</text>
+  <g transform="translate(358, 20)">
+    <circle cx="24" cy="24" r="12" fill="#fde68a" stroke="#0f766e" stroke-width="2"/><path d="M10 60 C10 42, 38 42, 38 60 Z" fill="#14b8a6"/>
+    <circle cx="54" cy="24" r="12" fill="#fed7aa" stroke="#0284c7" stroke-width="2"/><path d="M40 60 C40 42, 68 42, 68 60 Z" fill="#0ea5e9"/>
+    <circle cx="39" cy="14" r="6" fill="#f59e0b"/>
+  </g>
+  <text x="546" y="48" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13.5" font-weight="bold" fill="#0f766e">আন্তঃব্যক্তিক ও দলগত</text>
+  <text x="546" y="71" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="11.5" fill="#475569">বন্ধুত্ব, নেতৃত্ব ও সহমর্মিতা</text>
+
+</svg>

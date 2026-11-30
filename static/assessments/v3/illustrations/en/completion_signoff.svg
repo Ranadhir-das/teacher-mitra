@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 102" role="img" aria-label="Completion Seal">
+  <title>Completion Seal</title>
+
+  <rect x="2" y="2" width="216" height="98" rx="14" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2"/>
+  <g transform="translate(16, 14)">
+    <polygon points="24,52 16,74 28,66 36,74 36,52" fill="#0ea5e9"/><polygon points="44,52 36,74 44,66 56,74 48,52" fill="#f97316"/>
+    <circle cx="36" cy="34" r="24" fill="#ffffff" stroke="#1e3a8a" stroke-width="3"/>
+    <circle cx="36" cy="34" r="18" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+    <path d="M27 34 L33 40 L46 26" fill="none" stroke="#15803d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="148" y="40" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="14.5" font-weight="bold" fill="#1e3a8a">TeacherMitra</text>
+  <text x="148" y="61" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.6" fill="#0f766e">Verified Report</text>
+  <text x="148" y="81" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.2" fill="#475569">34-Page • V3.4</text>
+
+</svg>

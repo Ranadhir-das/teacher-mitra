@@ -183,7 +183,7 @@ html, body {{
     font-weight: bold;
     color: #0f172a;
     margin: 0 0 1.4mm 0;
-    line-height: {"1.34" if is_bn else "1.24"};
+    line-height: {"1.42" if is_bn else "1.28"};
 }}
 .page-lead {{
     font-size: 10pt;
@@ -227,12 +227,14 @@ html, body {{
     font-weight: bold;
     padding: 1mm 2.8mm;
     border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }}
 .cover-title {{
     font-size: 20pt;
     font-weight: bold;
     margin: 0 0 1.8mm 0;
-    line-height: {"1.32" if is_bn else "1.22"};
+    line-height: {"1.36" if is_bn else "1.28"};
     color: #ffffff;
 }}
 .cover-sub {{
@@ -783,5 +785,376 @@ html, body {{
     border-radius: 6px;
     padding: 1.3mm 2.4mm;
     font-size: 8.6pt;
+}}
+
+/* ==========================================================================
+   TeacherMitra Final 34-Page Illustrated Edition (.v34-*) Styling
+   Child-friendly Sky Blue & White visual hierarchy, print-safe A4 geometry.
+   ========================================================================== */
+.v34-page {{
+    padding: 12.5mm 14.5mm 13mm 14.5mm;
+}}
+.v34-cover-hero {{
+    background: linear-gradient(135deg, #0c4a6e 0%, #0284c7 62%, #0ea5e9 100%) !important;
+    padding: 4.4mm 5.8mm !important;
+    margin-bottom: 2.4mm !important;
+    border-radius: 10px;
+}}
+.v34-illus-wrap {{
+    width: 100%;
+    text-align: center;
+    margin: 1.4mm 0 1.8mm 0;
+}}
+.v34-illus-img {{
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}}
+.v34-illus-svg {{
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}}
+.v34-page .f-badge {{
+    font-size: 8.2pt;
+    padding: 0.45mm 2.1mm;
+}}
+.v34-page .pill {{
+    font-size: 8.1pt;
+}}
+.v34-page .v3-table-compact th,
+.v34-page .v3-table-compact td {{
+    font-size: 9.0pt;
+    padding: 1.55mm 2.4mm;
+    line-height: {"1.42" if is_bn else "1.34"};
+}}
+.v34-page .page-lead {{
+    font-size: 10.1pt;
+    line-height: {"1.46" if is_bn else "1.38"};
+    margin-bottom: 2.8mm;
+}}
+.v34-page .sub-h2 {{
+    font-size: 11.4pt;
+    margin: 2.8mm 0 1.8mm 0;
+}}
+.v34-finger-grid-3x2 {{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.8mm;
+    align-items: stretch;
+}}
+.v34-finger-card {{
+    min-width: 0;
+    border: 1.4px solid #cbd5e1;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+}}
+.v34-finger-hdr {{
+    background: #0c4a6e;
+    color: #ffffff;
+    font-size: 9.0pt;
+    font-weight: bold;
+    padding: 1.4mm 2mm;
+    text-align: center;
+}}
+.v34-finger-img {{
+    height: 36mm;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.3mm;
+    border-bottom: 1px solid #e2e8f0;
+}}
+.v34-finger-img img {{
+    max-width: 100%;
+    max-height: 33mm;
+    object-fit: contain;
+}}
+.v34-finger-body {{
+    padding: 1.8mm 2.1mm;
+    font-size: 8.6pt;
+    text-align: center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}}
+.v34-finger-pat {{
+    font-weight: bold;
+    color: #0f172a;
+    font-size: 9.3pt;
+    margin-bottom: 0.6mm;
+}}
+.v34-finger-meta {{
+    font-size: 8.3pt;
+    color: #334155;
+    line-height: 1.32;
+}}
+.v34-finger-illus-tag {{
+    display: inline-block;
+    margin-top: 0.8mm;
+    padding: 0.4mm 1.5mm;
+    border-radius: 4px;
+    background: #fef3c7;
+    border: 1px solid #d97706;
+    color: #92400e;
+    font-size: 8.0pt;
+    font-weight: bold;
+}}
+.v34-finger-info-card {{
+    border: 1.4px dashed #38bdf8;
+    border-radius: 9px;
+    background: #f0f9ff;
+    padding: 2.6mm 3mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.4mm;
+    font-size: 8.6pt;
+    color: #1e293b;
+}}
+.v34-worksheet {{
+    background: #f8fafc;
+    border: 1.5px dashed #38bdf8;
+    border-radius: 9px;
+    padding: 2.6mm 3.4mm;
+    margin-top: 2.6mm;
+}}
+.v34-worksheet-hdr {{
+    font-size: 9.4pt;
+    font-weight: bold;
+    color: #0369a1;
+    margin-bottom: 1.2mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}}
+.v34-write-line {{
+    border-bottom: 1px dotted #94a3b8;
+    min-height: 5.8mm;
+    margin-top: 1.2mm;
+    font-size: 8.8pt;
+    color: #334155;
+    padding-bottom: 0.5mm;
+}}
+.v34-generic-panel {{
+    background: #f8fafc;
+    border: 1.4px solid #94a3b8;
+    border-left: 4px solid #64748b;
+    border-radius: 8px;
+    padding: 2.4mm 3.2mm;
+    margin-top: 2.2mm;
+}}
+.v34-score-2col {{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.4mm 3.5mm;
+}}
+.v34-radar-full {{
+    width: 100%;
+    max-width: 164mm;
+    margin: 1.2mm auto 2.2mm auto;
+    text-align: center;
+}}
+.v34-inline-icon {{
+    margin-right: 1.2mm;
+}}
+.v34-split-banner {{
+    display: flex;
+    align-items: stretch;
+    gap: 3.2mm;
+}}
+.v34-toc-2col {{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+}}
+.v34-toc-col {{
+    display: flex;
+    flex-direction: column;
+    gap: 0.9mm;
+}}
+.v34-toc-part-hdr {{
+    background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%);
+    color: #ffffff;
+    font-size: 8.1pt;
+    font-weight: bold;
+    padding: 0.9mm 2.2mm;
+    border-radius: 4px;
+    margin-top: 1.2mm;
+    margin-bottom: 0.4mm;
+}}
+.v34-toc-row {{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2mm;
+    padding: 0.65mm 1.2mm;
+    border-bottom: 1px dotted #cbd5e1;
+    font-size: 8.2pt;
+    line-height: 1.28;
+}}
+.v34-toc-title {{
+    color: #1e293b;
+    flex: 1;
+}}
+.v34-toc-pg {{
+    font-weight: bold;
+    color: #0284c7;
+    min-width: 6mm;
+    text-align: right;
+}}
+.v34-kpi-card {{
+    border-radius: 9px;
+    padding: 2.8mm 3.4mm;
+    border: 1.4px solid #cbd5e1;
+    background: #ffffff;
+}}
+.v34-kpi-sky {{ border-top: 3.5px solid #0ea5e9; background: #f0f9ff; }}
+.v34-kpi-teal {{ border-top: 3.5px solid #14b8a6; background: #f0fdfa; }}
+.v34-kpi-amber {{ border-top: 3.5px solid #f59e0b; background: #fffbeb; }}
+.v34-kpi-violet {{ border-top: 3.5px solid #8b5cf6; background: #f5f3ff; }}
+.v34-kpi-hdr {{
+    font-size: 8.5pt;
+    font-weight: bold;
+    color: #1e3a8a;
+    margin-bottom: 1mm;
+}}
+.v34-kpi-big {{
+    font-size: 16pt;
+    font-weight: bold;
+    color: #0f172a;
+    line-height: 1.15;
+    margin-bottom: 1mm;
+}}
+.v34-callout-box {{
+    background: #f8fafc;
+    border: 1.3px solid #bae6fd;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 7px;
+    padding: 2.4mm 3.2mm;
+    color: #1e293b;
+}}
+.v34-mini-card {{
+    background: #ffffff;
+    border: 1.2px solid #cbd5e1;
+    border-top: 3px solid #0ea5e9;
+    border-radius: 7px;
+    padding: 2.2mm 2.8mm;
+}}
+.v34-bird-card {{
+    border: 1.2px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 2.2mm 2.8mm;
+}}
+.v34-step-row {{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.6mm;
+}}
+.v34-step-card {{
+    background: #f0f9ff;
+    border: 1.2px solid #bae6fd;
+    border-radius: 9px;
+    padding: 2.6mm 2.8mm;
+    font-size: 8.6pt;
+}}
+.v34-step-card p {{
+    margin: 1mm 0 0 0;
+    color: #334155;
+}}
+.v34-step-num {{
+    width: 6.5mm;
+    height: 6.5mm;
+    border-radius: 50%;
+    background: #0284c7;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 9.5pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.2mm;
+}}
+.v34-stream-card {{
+    border: 1.2px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 2.8mm 3.2mm;
+}}
+.v34-project-strip {{
+    border: 1.2px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 2.1mm 3mm;
+}}
+.v34-swot-box {{
+    border: 1.2px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 2.4mm 3mm;
+    min-height: 46mm;
+}}
+.v34-swot-hdr {{
+    font-size: 9.2pt;
+    font-weight: bold;
+    margin-bottom: 1.2mm;
+}}
+.v3-finger-grid-5 {{
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2mm;
+    align-items: stretch;
+}}
+.v3-finger-grid-5 .v3-finger-card-large {{
+    min-width: 0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+}}
+.v3-finger-grid-5 .v3-finger-hdr {{
+    background: #0c4a6e;
+    color: #ffffff;
+    font-size: 7.4pt;
+    font-weight: bold;
+    padding: 1.1mm 1.4mm;
+    text-align: center;
+}}
+.v3-finger-grid-5 .v3-finger-img-large {{
+    height: 30mm;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2mm;
+    border-bottom: 1px solid #e2e8f0;
+}}
+.v3-finger-grid-5 .v3-finger-img-large img {{
+    max-width: 100%;
+    max-height: 27mm;
+    object-fit: contain;
+}}
+.v3-finger-grid-5 .v3-finger-body-large {{
+    padding: 1.4mm 1.5mm;
+    font-size: 7.4pt;
+    text-align: center;
+    flex: 1;
+}}
+.v3-finger-grid-5 .v3-finger-pat {{
+    font-weight: bold;
+    color: #0f172a;
+    font-size: 7.8pt;
+    margin-bottom: 0.5mm;
+}}
+.v3-finger-grid-5 .v3-finger-meta {{
+    font-size: 6.9pt;
+    color: #475569;
+    line-height: 1.25;
 }}
 """

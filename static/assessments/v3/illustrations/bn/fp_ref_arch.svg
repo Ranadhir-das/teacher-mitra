@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 116" role="img" aria-label="Illustrative Arch Fingerprint Diagram (Not Real)">
+  <title>Illustrative Arch Fingerprint Diagram (Not Real)</title>
+
+  <rect x="2" y="2" width="176" height="112" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <g transform="translate(22, 6)">
+    <path d="M8 66 Q68 4 128 66" fill="none" stroke="#92400e" stroke-width="3.0" stroke-linecap="round"/>
+    <path d="M16 72 Q68 18 120 72" fill="none" stroke="#92400e" stroke-width="3.0" stroke-linecap="round"/>
+    <path d="M24 77 Q68 32 112 77" fill="none" stroke="#b45309" stroke-width="3.0" stroke-linecap="round"/>
+    <path d="M34 81 Q68 46 102 81" fill="none" stroke="#b45309" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M46 84 Q68 58 90 84" fill="none" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <rect x="6" y="90" width="168" height="21" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="90" y="104.5" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="10.6" font-weight="bold" fill="#92400e">নমুনা চিত্র • প্রকৃত ছাপ নয়</text>
+
+</svg>

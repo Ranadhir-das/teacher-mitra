@@ -597,36 +597,50 @@ def generate_contextual_swot(
         fav_subjects = []
     if fav_subjects:
         strengths.append({
-            "point": f"Demonstrated enthusiasm and natural engagement in {', '.join(fav_subjects[:3])}.",
-            "source": "Student Self-Report (Questionnaire: Personal Interests)",
+            "point": f"Reported strong interest in {', '.join(fav_subjects[:3])}.",
+            "source": "Student Questionnaire — Category A (favorite_subjects)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "personal_interests.favorite_subjects",
+            "is_recorded_evidence": True,
         })
 
     hobbies = str(personal_interests.get("hobbies", "") or "").strip()
     if hobbies:
         strengths.append({
-            "point": f"Proactive creative investment in self-directed pursuits: {hobbies}.",
-            "source": "Student Self-Report (Questionnaire: Extracurricular)",
+            "point": f"Self-directed hobbies and creative pursuits: {hobbies}.",
+            "source": "Student Questionnaire — Category A (hobbies)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "personal_interests.hobbies",
+            "is_recorded_evidence": True,
         })
 
-    parent_strengths = str(parent_obs.get("observed_strengths", "") or "").strip()
+    parent_strengths = str(
+        parent_obs.get("observed_strengths", "") or parent_obs.get("strengths", "") or ""
+    ).strip()
     if parent_strengths:
         strengths.append({
             "point": parent_strengths,
-            "source": "Guardian Observation (Parent Intake Form)",
+            "source": "Guardian Observation — Category F (observed_strengths)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "parent_observations.observed_strengths",
+            "is_recorded_evidence": True,
         })
 
-    counsellor_notes = str(
+    counsellor_notes_text = str(
         counsellor_obs.get("interview_notes", "")
         or counsellor_obs.get("observed_engagement", "")
+        or counsellor_obs.get("session_observations", "")
         or counsellor_obs.get("observations", "")
         or ""
     ).strip()
-    if counsellor_notes and any(
-        kw in counsellor_notes.lower() for kw in ("inquiry", "analytical", "attentive", "curiosity", "active")
-    ):
+    if counsellor_notes_text:
+        snippet = counsellor_notes_text[:180].rstrip() + ("..." if len(counsellor_notes_text) > 180 else "")
         strengths.append({
-            "point": "Methodical analytical demeanor and articulate verbal inquiry during intake.",
-            "source": "Certified Counsellor (Session Dialogue)",
+            "point": snippet,
+            "source": "Approved Counsellor Observation (Recorded Session Note)",
+            "source_model": "Assessment / AssessmentQuestionnaire",
+            "source_field": "counsellor_observations",
+            "is_recorded_evidence": True,
         })
 
     # 2. Areas for Development (Growth Edges / Weaknesses)
@@ -639,77 +653,120 @@ def generate_contextual_swot(
         diff_subjects = []
     if diff_subjects:
         weaknesses.append({
-            "point": f"Reported academic friction and lower confidence in {', '.join(diff_subjects[:3])}.",
-            "source": "Student Self-Report (Questionnaire: Subject Reflection)",
+            "point": f"Reported lower confidence or friction in {', '.join(diff_subjects[:3])}.",
+            "source": "Student Questionnaire — Category A (difficult_subjects)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "personal_interests.difficult_subjects",
+            "is_recorded_evidence": True,
         })
 
     time_mgmt = str(study_habits.get("time_management_difficulties", "") or "").strip()
     if time_mgmt:
         weaknesses.append({
-            "point": f"Time calibration challenge: {time_mgmt}.",
-            "source": "Student Self-Report (Questionnaire: Study Habits)",
+            "point": f"Reported time-management challenge: {time_mgmt}.",
+            "source": "Student Questionnaire — Category B (time_management_difficulties)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "study_habits.time_management_difficulties",
+            "is_recorded_evidence": True,
         })
 
     revision_freq = str(study_habits.get("revision_frequency", "") or "").strip()
     if revision_freq and any(kw in revision_freq.lower() for kw in ("rare", "exam", "irregular")):
         weaknesses.append({
-            "point": "Revision is currently reactive (pre-exam) rather than spaced longitudinal practice.",
-            "source": "Student Self-Report (Questionnaire: Revision Habits)",
+            "point": f"Reported revision cadence ({revision_freq}) may benefit from lighter weekly spacing.",
+            "source": "Student Questionnaire — Category B (revision_frequency)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "study_habits.revision_frequency",
+            "is_recorded_evidence": True,
         })
 
-    parent_growth = str(parent_obs.get("development_areas", "") or "").strip()
+    parent_growth = str(
+        parent_obs.get("development_areas", "") or parent_obs.get("areas_needing_support", "") or ""
+    ).strip()
     if parent_growth:
         weaknesses.append({
             "point": parent_growth,
-            "source": "Guardian Observation (Parent Intake Form)",
+            "source": "Guardian Observation — Category F (areas_needing_support)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "parent_observations.areas_needing_support",
+            "is_recorded_evidence": True,
         })
 
-    # 3. Opportunities (External Enablers & Strategic Growth)
+    # 3. Opportunities (External Enablers & Strategic Growth — strictly recorded!)
     extracurricular = str(personal_interests.get("extracurricular_activities", "") or "").strip()
     if extracurricular:
         opportunities.append({
-            "point": f"Participation in structured competitions, clubs, or projects: {extracurricular}.",
-            "source": "Student Self-Report (Questionnaire: Extracurricular)",
+            "point": f"Active or interested in extracurricular clubs/activities: {extracurricular}.",
+            "source": "Student Questionnaire — Category A (extracurricular_activities)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "personal_interests.extracurricular_activities",
+            "is_recorded_evidence": True,
+        })
+
+    voluntary_topics = str(personal_interests.get("voluntary_topics", "") or "").strip()
+    if voluntary_topics:
+        opportunities.append({
+            "point": f"Self-motivated curiosity outside class: {voluntary_topics}.",
+            "source": "Student Questionnaire — Category A (voluntary_topics)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "personal_interests.voluntary_topics",
+            "is_recorded_evidence": True,
         })
 
     parent_support = str(parent_obs.get("preferred_support_methods", "") or "").strip()
     if parent_support:
         opportunities.append({
-            "point": f"Supportive home mentoring structure: {parent_support}.",
-            "source": "Guardian Observation (Parent Collaboration)",
+            "point": f"Recorded family support preference: {parent_support}.",
+            "source": "Guardian Observation — Category F (preferred_support_methods)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "parent_observations.preferred_support_methods",
+            "is_recorded_evidence": True,
         })
 
-    counsellor_recs = str(counsellor_obs.get("recommendations", "") or "").strip()
+    counsellor_recs = str(
+        counsellor_obs.get("recommendations", "") or counsellor_obs.get("actionable_recommendations", "") or ""
+    ).strip()
     if counsellor_recs:
         opportunities.append({
-            "point": f"Counsellor developmental recommendation: {counsellor_recs}.",
-            "source": "Certified Counsellor (Guidance Plan)",
+            "point": counsellor_recs,
+            "source": "Approved Counsellor Recommendation — Category G",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "counsellor_observations.actionable_recommendations",
+            "is_recorded_evidence": True,
         })
 
-    # 4. Threats / Academic Risks
+    # 4. Threats / Study-Environment Friction (STRICTLY ONLY IF RECORDED — ZERO FABRICATION!)
     conc_env = str(study_habits.get("concentration_environment", "") or "").strip()
-    if conc_env and any(kw in conc_env.lower() for kw in ("phone", "noise", "distract")):
+    if conc_env and any(kw in conc_env.lower() for kw in ("phone", "noise", "distract", "tv", "crowd", "mobile")):
         threats.append({
-            "point": f"Digital and environmental interruptions during study: {conc_env}.",
-            "source": "Student Self-Report (Questionnaire: Concentration Environment)",
+            "point": f"Reported study-environment distraction: {conc_env}.",
+            "source": "Student Questionnaire — Category B (concentration_environment)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "study_habits.concentration_environment",
+            "is_recorded_evidence": True,
+        })
+
+    parent_concerns = str(parent_obs.get("environmental_challenges", "") or parent_obs.get("study_risks", "") or "").strip()
+    if parent_concerns:
+        threats.append({
+            "point": parent_concerns,
+            "source": "Guardian Observation — Category F (environmental_challenges)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "parent_observations.environmental_challenges",
+            "is_recorded_evidence": True,
+        })
+
+    counsellor_risks = str(counsellor_obs.get("academic_risks", "") or "").strip()
+    if counsellor_risks:
+        threats.append({
+            "point": counsellor_risks,
+            "source": "Approved Counsellor Observation — Category G (academic_risks)",
+            "source_model": "AssessmentQuestionnaire",
+            "source_field": "counsellor_observations.academic_risks",
+            "is_recorded_evidence": True,
         })
 
     evidence_item_count = len(strengths) + len(weaknesses) + len(opportunities) + len(threats)
-
-    if evidence_item_count > 0:
-        opportunities.append({
-            "point": "Collaborative study pods and structured 45-minute distraction-free Pomodoro blocks.",
-            "source": "Pedagogical Framework (TeacherMitra Study Architecture)",
-        })
-        if not threats:
-            threats.append({
-                "point": "Micro-distractions and task-switching caused by unmanaged digital notifications.",
-                "source": "Cognitive Hygiene Baseline (Digital Distraction Assessment)",
-            })
-        threats.append({
-            "point": "Risk of subject prerequisite gaps if challenging foundation topics are deferred.",
-            "source": "Counsellor Academic Risk Evaluation",
-        })
 
     if evidence_item_count == 0:
         status = "UNASSESSED"
@@ -718,21 +775,36 @@ def generate_contextual_swot(
     else:
         status = "PARTIAL"
 
+    # Generic educational examples are kept strictly separate from recorded student evidence
+    generic_educational_examples = [
+        {
+            "category": "Generic Study Environment Tip",
+            "point": "Keep phones and notifications out of reach during short focused study blocks.",
+            "is_recorded_evidence": False,
+        },
+        {
+            "category": "Generic Subject Mastery Tip",
+            "point": "Revisit foundational prerequisites early when a topic feels challenging rather than waiting for exams.",
+            "is_recorded_evidence": False,
+        },
+    ]
+
     return {
         "status": status,
         "result_state": status,
         "evidence_item_count": evidence_item_count,
-        "strengths": strengths if strengths else [{"point": "Awaiting student/parent strength responses.", "source": "Pending Intake"}],
-        "weaknesses": weaknesses if weaknesses else [{"point": "Awaiting student/parent growth area responses.", "source": "Pending Intake"}],
-        "opportunities": opportunities if opportunities else [{"point": "Awaiting exploration opportunities input.", "source": "Pending Intake"}],
-        "threats": threats if threats else [{"point": "Awaiting study environment risk input.", "source": "Pending Intake"}],
-        "data_source": "Multi-Source Questionnaire & Intake Synthesis",
+        "strengths": strengths if strengths else [{"point": "No specific strengths recorded yet.", "source": "Pending Intake", "is_recorded_evidence": False}],
+        "weaknesses": weaknesses if weaknesses else [{"point": "No specific growth areas recorded yet.", "source": "Pending Intake", "is_recorded_evidence": False}],
+        "opportunities": opportunities if opportunities else [{"point": "No specific extracurricular or support opportunities recorded yet.", "source": "Pending Intake", "is_recorded_evidence": False}],
+        "threats": threats if threats else [{"point": "No study-environment or academic risks were recorded during intake.", "source": "No Risk Recorded (Intake)", "is_recorded_evidence": False}],
+        "generic_educational_examples": generic_educational_examples,
+        "data_source": "Multi-Source Questionnaire & Intake Synthesis (Strictly Recorded Fields Only)",
         "evidence_source": "personal_interests,study_habits,parent_observations,counsellor_observations",
         "scoring_version": SCORING_RULES_VERSION,
         "disclaimer": (
-            "This SWOT reflection is synthesized exclusively from documented student questionnaires, "
-            "parent observations, and counsellor notes. Personality traits are not automatically classified "
-            "as strengths or weaknesses; entries represent actionable educational habits."
+            "Every student-specific SWOT entry is traced exclusively to recorded questionnaire, "
+            "guardian, or approved counsellor fields. Unconducted assessments and unrecorded risks "
+            "are never fabricated; generic study tips are displayed in a separate educational panel."
         ),
     }
 

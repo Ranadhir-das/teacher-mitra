@@ -66,18 +66,18 @@ def _svg_questionnaire_completeness_bar(
         cx = x + (col_w - 4.0) / 2.0
         bw = col_w - 4.0
         boxes += f"""
-        <rect x="{x:.1f}" y="34" width="{bw:.1f}" height="86" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="1.4"/>
-        <text x="{cx:.1f}" y="53" font-family="{font_fam}" font-size="9.5" font-weight="bold" fill="#0f172a" text-anchor="middle">{code_lbl}</text>
-        <text x="{cx:.1f}" y="72" font-family="{font_fam}" font-size="8.6" fill="#334155" text-anchor="middle">{short_lbl}</text>
-        <rect x="{x+6:.1f}" y="88" width="{bw-12:.1f}" height="20" rx="4" fill="{pill_bg}"/>
-        <text x="{cx:.1f}" y="101.5" font-family="{font_fam}" font-size="8.5" font-weight="bold" fill="{pill_fg}" text-anchor="middle">{st_lbl}</text>
+        <rect x="{x:.1f}" y="36" width="{bw:.1f}" height="92" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="1.4"/>
+        <text x="{cx:.1f}" y="56" font-family="{font_fam}" font-size="10.8" font-weight="bold" fill="#0f172a" text-anchor="middle">{code_lbl}</text>
+        <text x="{cx:.1f}" y="77" font-family="{font_fam}" font-size="10.0" fill="#334155" text-anchor="middle">{short_lbl}</text>
+        <rect x="{x+5:.1f}" y="94" width="{bw-10:.1f}" height="23" rx="4" fill="{pill_bg}"/>
+        <text x="{cx:.1f}" y="109.5" font-family="{font_fam}" font-size="10.0" font-weight="bold" fill="{pill_fg}" text-anchor="middle">{st_lbl}</text>
         """
 
     return f"""
-    <svg width="100%" height="128" viewBox="0 0 540 132" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="2" width="536" height="128" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
-        <rect x="12" y="10" width="516" height="18" rx="4" fill="#1e3a8a"/>
-        <text x="270" y="22.5" font-family="{font_fam}" font-size="9" font-weight="bold" fill="#ffffff" text-anchor="middle">{title_txt}</text>
+    <svg style="width:100%; height:auto; max-height:38mm; display:block;" viewBox="0 0 540 138" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="536" height="134" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <rect x="12" y="9" width="516" height="21" rx="4" fill="#1e3a8a"/>
+        <text x="270" y="23.5" font-family="{font_fam}" font-size="10.6" font-weight="bold" fill="#ffffff" text-anchor="middle">{title_txt}</text>
         {boxes}
     </svg>
     """

@@ -23,6 +23,12 @@ from apps.assessments.services.v3_complete_report.pages.part6_action_plan import
 from apps.assessments.services.v3_complete_report.pages.part7_governance import (
     build_part7_governance_pages,
 )
+from apps.assessments.services.v3_complete_report.pages.final_34_part1_to_3 import (
+    build_final34_parts_1_to_3,
+)
+from apps.assessments.services.v3_complete_report.pages.final_34_part4_to_6 import (
+    build_final34_parts_4_to_6,
+)
 
 __all__ = [
     "build_part1_foundation_pages",

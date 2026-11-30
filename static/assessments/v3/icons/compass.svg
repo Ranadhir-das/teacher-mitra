@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Compass Icon">
+  <title>Compass Icon</title>
+<circle cx="16" cy="16" r="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/><polygon points="16,7 20,16 16,25 12,16" fill="#0284c7"/>
+</svg>

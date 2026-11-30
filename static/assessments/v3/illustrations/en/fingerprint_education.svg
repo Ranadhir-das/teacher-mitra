@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 146" role="img" aria-label="Fingerprint Education Guide">
+  <title>Fingerprint Education Guide</title>
+
+  <rect x="2" y="2" width="656" height="142" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <g transform="translate(22, 20)">
+    <circle cx="48" cy="48" r="42" fill="#ffffff" stroke="#0284c7" stroke-width="3.5"/>
+    <path d="M26 62 C24 34, 72 34, 70 62" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M33 66 C32 42, 64 42, 63 66" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+    <path d="M40 69 C40 50, 56 50, 56 69" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="48" cy="54" r="3.5" fill="#f97316"/>
+    <line x1="78" y1="78" x2="104" y2="102" stroke="#f97316" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(158, 16)">
+    <rect x="0" y="0" width="152" height="114" rx="12" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+    <path d="M24 68 Q76 30 128 68 M30 78 Q76 44 122 78 M38 86 Q76 60 114 86" fill="none" stroke="#0284c7" stroke-width="2.8" stroke-linecap="round"/>
+    <text x="76" y="25" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#0369a1">ARCH (0 Deltas)</text>
+    <text x="76" y="104" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.4" fill="#475569">Smooth Wave Flow</text>
+  </g>
+  <g transform="translate(324, 16)">
+    <rect x="0" y="0" width="152" height="114" rx="12" fill="#ffffff" stroke="#99f6e4" stroke-width="2"/>
+    <path d="M32 84 C32 36, 98 34, 98 64 C98 78, 78 84, 54 84 M44 84 C44 48, 84 46, 84 64 C84 73, 72 76, 58 76" fill="none" stroke="#0d9488" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="108" cy="76" r="4.5" fill="#f97316"/>
+    <text x="76" y="25" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#0f766e">LOOP (1 Delta)</text>
+    <text x="76" y="104" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.4" fill="#475569">U-Turn Curve</text>
+  </g>
+  <g transform="translate(490, 16)">
+    <rect x="0" y="0" width="152" height="114" rx="12" fill="#ffffff" stroke="#ddd6fe" stroke-width="2"/>
+    <ellipse cx="76" cy="62" rx="28" ry="20" fill="none" stroke="#7c3aed" stroke-width="2.6"/>
+    <ellipse cx="76" cy="62" rx="18" ry="12" fill="none" stroke="#7c3aed" stroke-width="2.6"/>
+    <ellipse cx="76" cy="62" rx="8" ry="5" fill="none" stroke="#7c3aed" stroke-width="2.6"/>
+    <circle cx="38" cy="74" r="4.5" fill="#f97316"/><circle cx="114" cy="74" r="4.5" fill="#f97316"/>
+    <text x="76" y="25" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#6d28d9">WHORL (2+ Deltas)</text>
+    <text x="76" y="104" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.4" fill="#475569">Spiral Target Ring</text>
+  </g>
+
+</svg>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 236" role="img" aria-label="TeacherMitra Cover Discovery Scene">
+  <title>TeacherMitra Cover Discovery Scene</title>
+
+  <defs>
+    <linearGradient id="skyBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/><stop offset="55%" stop-color="#f0f9ff"/><stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="676" height="232" rx="18" fill="url(#skyBg)" stroke="#bae6fd" stroke-width="2"/>
+  <circle cx="608" cy="50" r="24" fill="#fde047" opacity="0.92"/>
+  <circle cx="608" cy="50" r="34" fill="#fde047" opacity="0.24"/>
+  <g fill="#ffffff" opacity="0.94">
+    <ellipse cx="96" cy="44" rx="28" ry="12"/><ellipse cx="118" cy="38" rx="20" ry="11"/>
+    <ellipse cx="486" cy="40" rx="26" ry="10"/><ellipse cx="508" cy="34" rx="18" ry="9"/>
+  </g>
+  <g fill="#f59e0b">
+    <polygon points="184,28 187,35 194,38 187,41 184,48 181,41 174,38 181,35"/>
+    <polygon points="434,26 436,31 442,33 436,35 434,40 432,35 426,33 432,31"/>
+    <circle cx="246" cy="30" r="4" fill="#0ea5e9"/><circle cx="548" cy="76" r="4" fill="#f97316"/>
+  </g>
+  <path d="M2 184 Q170 136 350 180 T678 168 L678 216 Q678 234 660 234 L20 234 Q2 234 2 216 Z" fill="url(#hill1)" opacity="0.22"/>
+  <path d="M2 198 Q210 162 430 196 T678 188 L678 216 Q678 234 660 234 L20 234 Q2 234 2 216 Z" fill="url(#hill2)" opacity="0.28"/>
+
+  <!-- Open Book Center -->
+  <g transform="translate(215, 136)">
+    <path d="M125 66 Q65 44 5 56 L16 14 Q74 6 125 28 Z" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5"/>
+    <path d="M125 66 Q185 44 245 56 L234 14 Q176 6 125 28 Z" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5"/>
+    <path d="M125 66 Q65 48 10 60 L125 76 Z" fill="#0ea5e9" opacity="0.25"/>
+    <path d="M125 66 Q185 48 240 60 L125 76 Z" fill="#f97316" opacity="0.28"/>
+    <line x1="125" y1="28" x2="125" y2="68" stroke="#1e3a8a" stroke-width="2.5"/>
+    <line x1="34" y1="28" x2="104" y2="35" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="30" y1="39" x2="100" y2="46" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="146" y1="35" x2="216" y2="28" stroke="#fdba74" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="150" y1="46" x2="218" y2="39" stroke="#fdba74" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Girl Explorer Left -->
+  <g transform="translate(110, 82)">
+    <circle cx="42" cy="40" r="22" fill="#fde68a" stroke="#1e3a8a" stroke-width="2.2"/>
+    <path d="M20 38 C20 14, 64 14, 64 38 C56 26, 28 26, 20 38 Z" fill="#1e293b"/>
+    <circle cx="17" cy="34" r="8" fill="#1e293b"/><circle cx="67" cy="34" r="8" fill="#1e293b"/>
+    <circle cx="34" cy="41" r="2.6" fill="#0f172a"/><circle cx="50" cy="41" r="2.6" fill="#0f172a"/>
+    <circle cx="30" cy="46" r="3" fill="#fda4af" opacity="0.7"/><circle cx="54" cy="46" r="3" fill="#fda4af" opacity="0.7"/>
+    <path d="M35 49 Q42 56 49 49" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M20 98 C20 68, 64 68, 64 98 Z" fill="#0ea5e9" stroke="#1e3a8a" stroke-width="2.2"/>
+    <path d="M34 69 L42 79 L50 69" fill="#ffffff"/>
+    <g transform="translate(62, 54) rotate(22)">
+      <circle cx="14" cy="14" r="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+      <line x1="23" y1="23" x2="34" y2="34" stroke="#f97316" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Mentor Center -->
+  <g transform="translate(274, 52)">
+    <circle cx="42" cy="44" r="21" fill="#fed7aa" stroke="#1e3a8a" stroke-width="2.2"/>
+    <polygon points="42,10 14,22 42,34 70,22" fill="#1e3a8a"/>
+    <rect x="28" y="25" width="28" height="7" rx="2" fill="#1d4ed8"/>
+    <line x1="66" y1="23" x2="66" y2="41" stroke="#f59e0b" stroke-width="2.5"/>
+    <circle cx="66" cy="42" r="3.2" fill="#f59e0b"/>
+    <circle cx="35" cy="44" r="2.5" fill="#0f172a"/><circle cx="49" cy="44" r="2.5" fill="#0f172a"/>
+    <path d="M35 52 Q42 58 49 52" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M18 96 C18 67, 66 67, 66 96 Z" fill="#1e3a8a"/>
+    <path d="M34 69 L42 84 L50 69" fill="#38bdf8"/>
+    <g transform="translate(74, -4)">
+      <rect x="0" y="0" width="56" height="32" rx="14" fill="#f97316"/>
+      <polygon points="8,28 2,38 18,30" fill="#f97316"/>
+      <circle cx="17" cy="16" r="3.5" fill="#ffffff"/><circle cx="28" cy="16" r="3.5" fill="#ffffff"/><circle cx="39" cy="16" r="3.5" fill="#ffffff"/>
+    </g>
+  </g>
+
+  <!-- Boy Explorer Right -->
+  <g transform="translate(474, 84)">
+    <circle cx="42" cy="38" r="21" fill="#fde68a" stroke="#1e3a8a" stroke-width="2.2"/>
+    <path d="M21 34 C22 14, 62 14, 63 34 C54 24, 30 24, 21 34 Z" fill="#334155"/>
+    <circle cx="35" cy="39" r="2.5" fill="#0f172a"/><circle cx="49" cy="39" r="2.5" fill="#0f172a"/>
+    <path d="M35 47 Q42 53 49 47" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M20 96 C20 66, 64 66, 64 96 Z" fill="#14b8a6" stroke="#1e3a8a" stroke-width="2.2"/>
+    <g transform="translate(70, -10) rotate(24)">
+      <path d="M16 0 C25 10, 26 26, 22 38 L10 38 C6 26, 7 10, 16 0 Z" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+      <path d="M16 0 C20 6, 22 12, 22 14 L10 14 C10 12, 12 6, 16 0 Z" fill="#f97316"/>
+      <circle cx="16" cy="23" r="4.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1.5"/>
+      <polygon points="10,32 3,42 11,39" fill="#0ea5e9"/><polygon points="22,32 29,42 21,39" fill="#0ea5e9"/>
+      <path d="M12 39 Q16 50 20 39 Z" fill="#f59e0b"/>
+    </g>
+  </g>
+  <!-- Bottom Ribbon Caption -->
+  <rect x="176" y="208" width="328" height="22" rx="11" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5"/>
+  <text x="340" y="223" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#0369a1">Curiosity, Creativity &amp; Joyful Learning Discovery</text>
+
+</svg>

@@ -115,6 +115,81 @@ def audit_pdf(pdf_bytes: bytes, summary: dict, html_str: str, label: str, is_bn:
     return result
 
 
+def audit_34page_qa2_gates(pdf_bytes: bytes, summary: dict, html_str: str, label: str, is_bn: bool, secret: str):
+    """Runs all core Linux PDF checks plus 34-page QA2 Page 1/8/16/29 and collision gates."""
+    base = audit_pdf(pdf_bytes, summary, html_str, label, is_bn, secret, check_radar=True)
+    errors = list(base["errors"])
+
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        if doc.page_count != 34:
+            errors.append(f"34page expected exactly 34 pages, got {doc.page_count}")
+
+        # Page 1 single-line edition pill check
+        p1 = doc[0]
+        hero_lines = []
+        for blk in p1.get_text("dict").get("blocks", []):
+            for ln in blk.get("lines", []):
+                lt = "".join(sp.get("text", "") for sp in ln.get("spans", [])).strip()
+                if ln["bbox"][1] < 130 and ("v3.4" in lt or "34page" in lt or "Illustrated Edition" in lt or "সংস্করণ" in lt):
+                    hero_lines.append(lt)
+        if len(hero_lines) != 1 or "v3.4-final-34page" not in hero_lines[0]:
+            errors.append(f"P1 edition pill wrapped or missing version: {hero_lines}")
+
+        # Page 8 Arch/Loop/Whorl card-boundary containment (>= 5pt clear left & right margins)
+        p8 = doc[7]
+        p8_cards = []
+        for dr in p8.get_drawings():
+            r = dr.get("rect")
+            if r and 140 <= r.width <= 190 and 130 <= r.height <= 200 and dr.get("color") is not None:
+                if not any(abs(r.x0 - u.x0) < 2 and abs(r.y0 - u.y0) < 2 for u in p8_cards):
+                    p8_cards.append(r)
+        if len(p8_cards) != 3:
+            errors.append(f"P8 expected 3 pattern cards, found {len(p8_cards)}")
+        else:
+            top, bot = min(c.y0 for c in p8_cards), max(c.y1 for c in p8_cards)
+            for blk in p8.get_text("dict").get("blocks", []):
+                for ln in blk.get("lines", []):
+                    for sp in ln.get("spans", []):
+                        txt = sp.get("text", "").strip()
+                        if not txt:
+                            continue
+                        x0, y0, x1, y1 = sp["bbox"]
+                        if y0 >= top - 1 and y1 <= bot + 1:
+                            cx = (x0 + x1) / 2.0
+                            owner = [c for c in p8_cards if c.x0 <= cx <= c.x1]
+                            if len(owner) != 1:
+                                errors.append(f"P8 text '{txt}' outside card columns")
+                            else:
+                                c = owner[0]
+                                if x0 < c.x0 + 5.0 or x1 > c.x1 - 5.0:
+                                    errors.append(
+                                        f"P8 text '{txt}' crosses/crowds card border "
+                                        f"(x0={x0:.1f} vs {c.x0:.1f}, x1={x1:.1f} vs {c.x1:.1f})"
+                                    )
+
+        # Page 29 SWOT provenance check (zero fabricated assessments)
+        full_text = "\n".join(p.get_text("text") for p in doc)
+        for forbidden in (
+            "Digital Distraction Assessment",
+            "Counsellor Academic Risk Evaluation",
+            "Pedagogical Framework (TeacherMitra Study Architecture)",
+        ):
+            if forbidden in full_text or forbidden in html_str:
+                errors.append(f"Fabricated SWOT label detected: {forbidden}")
+
+        # Zero stray English SVG diagram text inside Bengali 34-page PDF
+        if is_bn:
+            for stray_en in ("Praise Effort", "School Subjects", "Classroom Support", "Build on Strengths", "Physical Anatomy"):
+                if stray_en in full_text:
+                    errors.append(f"Untranslated English SVG label leaked into BN PDF: {stray_en}")
+    finally:
+        doc.close()
+
+    base["errors"] = errors
+    return base
+
+
 def main():
     out_dir = Path(os.environ.get("V3_GATE_OUT_DIR", str(REPO_ROOT / "ci_v3_pdfs")))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -218,7 +293,7 @@ def main():
             created_by=user,
         )
 
-        # Generate & audit all 4 mandatory V3 PDFs
+        # Generate & audit all 4 mandatory V3.2 Complete PDFs (existing production baseline)
         for obj, prefix, check_r in [(a_comp, "Completed", True), (a_pend, "Pending", False)]:
             for lang in ("en", "bn"):
                 extra = {"is_synthetic_fixture": True}
@@ -226,7 +301,23 @@ def main():
                 pdf_b, summ = generate_v3_complete_pdf_report(obj, 1, extra, lang, return_summary=True, work_package="complete")
                 out_file = out_dir / f"TeacherMitra_V3_Linux_{prefix}_{lang.upper()}.pdf"
                 out_file.write_bytes(pdf_b)
-                results.append(audit_pdf(pdf_b, summ, html_s, f"{prefix}_{lang.upper()}", lang == "bn", secret_note, check_r))
+                results.append(audit_pdf(pdf_b, summ, html_s, f"V3Complete_{prefix}_{lang.upper()}", lang == "bn", secret_note, check_r))
+
+        # Generate & audit all 4 mandatory V3.4 Final 34-Page PDFs (Completed & Incomplete, EN & BN)
+        for obj, prefix in [(a_comp, "Completed"), (a_pend, "Incomplete")]:
+            for lang in ("en", "bn"):
+                extra = {"is_synthetic_fixture": True}
+                html_s, _ = generate_v3_complete_html_report(obj, 1, extra, lang, return_summary=True, work_package="v3_34page")
+                pdf_b, summ = generate_v3_complete_pdf_report(obj, 1, extra, lang, return_summary=True, work_package="v3_34page")
+                out_file = out_dir / f"TeacherMitra_V3_34Page_Linux_{prefix}_{lang.upper()}.pdf"
+                out_file.write_bytes(pdf_b)
+                results.append(audit_34page_qa2_gates(pdf_b, summ, html_s, f"V3_34Page_{prefix}_{lang.upper()}", lang == "bn", secret_note))
+
+        # Verify real-student non-synthetic mode (extra_data=None) NEVER renders illustrative fingerprint diagrams
+        real_html, real_summ = generate_v3_complete_html_report(a_comp, 1, None, "en", return_summary=True, work_package="v3_34page")
+        assert not real_summ["is_synthetic_fixture"], "Real student mode unexpectedly flagged as synthetic!"
+        assert "ILLUSTRATIVE — NOT A REAL FINGERPRINT" not in real_html, "Illustrative fingerprint tag leaked into real report!"
+        assert "fp_ref_loop.svg" not in real_html, "Illustrative SVG diagram leaked into real report!"
 
         # Verify legacy V2/V12 compatibility
         legacy_pdf = generate_assessment_report(a_comp, report_version=1, language="en")
@@ -235,15 +326,18 @@ def main():
         legacy_doc.close()
         assert legacy_pages == 20, f"Expected 20-page legacy PDF, got {legacy_pages}"
 
-        # Verify consent gate blocks unconsented V3 generation
+        # Verify consent gate blocks unconsented V3 & V3_34page generation
         a_pend.consent_status = Assessment.ConsentStatus.REVOKED
         a_pend.save()
         consent_blocked = False
-        try:
-            generate_v3_complete_html_report(a_pend, work_package="complete")
-        except PermissionError:
-            consent_blocked = True
-        assert consent_blocked, "Consent gate failed to raise PermissionError!"
+        for wp in ("complete", "v3_34page"):
+            blocked_wp = False
+            try:
+                generate_v3_complete_html_report(a_pend, work_package=wp)
+            except PermissionError:
+                blocked_wp = True
+            assert blocked_wp, f"Consent gate failed to raise PermissionError for work_package={wp}!"
+        consent_blocked = True
 
         transaction.set_rollback(True)
 

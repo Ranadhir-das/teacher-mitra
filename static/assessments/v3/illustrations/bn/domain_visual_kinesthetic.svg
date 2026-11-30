@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 114" role="img" aria-label="Visual and Kinesthetic Domains">
+  <title>Visual and Kinesthetic Domains</title>
+
+  <rect x="2" y="2" width="320" height="110" rx="14" fill="#faf5ff" stroke="#d8b4fe" stroke-width="2"/>
+  <rect x="338" y="2" width="320" height="110" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
+  <g transform="translate(22, 20)">
+    <path d="M36 6 C16 6, 4 22, 4 38 C4 56, 20 68, 40 68 C54 68, 66 58, 60 50 C54 44, 60 36, 66 32 C68 18, 54 6, 36 6 Z" fill="#ffffff" stroke="#7c3aed" stroke-width="2.4"/>
+    <circle cx="22" cy="28" r="5" fill="#ef4444"/><circle cx="38" cy="20" r="5" fill="#3b82f6"/>
+    <circle cx="52" cy="28" r="5" fill="#10b981"/><circle cx="26" cy="46" r="5" fill="#f59e0b"/>
+  </g>
+  <text x="208" y="48" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13.5" font-weight="bold" fill="#6d28d9">দৃশ্য ও স্থানিক</text>
+  <text x="208" y="71" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="11.5" fill="#475569">অঙ্কন, মানচিত্র ও নকশা</text>
+  <g transform="translate(360, 20)">
+    <circle cx="36" cy="36" r="28" fill="#ffffff" stroke="#ea580c" stroke-width="2.4"/>
+    <polygon points="36,22 46,30 42,42 30,42 26,30" fill="#f97316"/>
+    <line x1="36" y1="8" x2="36" y2="22" stroke="#ea580c" stroke-width="2"/><line x1="62" y1="28" x2="46" y2="30" stroke="#ea580c" stroke-width="2"/>
+    <line x1="10" y1="28" x2="26" y2="30" stroke="#ea580c" stroke-width="2"/>
+  </g>
+  <text x="546" y="48" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="13.5" font-weight="bold" fill="#c2410c">শারীরিক ও সঞ্চালন</text>
+  <text x="546" y="71" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="11.5" fill="#475569">খেলা, মডেল ও হাতে-কলমে</text>
+
+</svg>

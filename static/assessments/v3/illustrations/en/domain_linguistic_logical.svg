@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 114" role="img" aria-label="Linguistic and Logical Domains">
+  <title>Linguistic and Logical Domains</title>
+
+  <rect x="2" y="2" width="320" height="110" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="338" y="2" width="320" height="110" rx="14" fill="#eef2ff" stroke="#a5b4fc" stroke-width="2"/>
+  <g transform="translate(18, 20)">
+    <path d="M36 62 Q18 54 4 58 L8 22 Q22 18 36 28 Z" fill="#ffffff" stroke="#1d4ed8" stroke-width="2.2"/>
+    <path d="M36 62 Q54 54 68 58 L64 22 Q50 18 36 28 Z" fill="#ffffff" stroke="#1d4ed8" stroke-width="2.2"/>
+    <rect x="52" y="2" width="34" height="22" rx="8" fill="#0ea5e9"/>
+    <circle cx="62" cy="13" r="2.2" fill="#fff"/><circle cx="69" cy="13" r="2.2" fill="#fff"/><circle cx="76" cy="13" r="2.2" fill="#fff"/>
+  </g>
+  <text x="208" y="48" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="13.5" font-weight="bold" fill="#1e40af">Linguistic-Verbal</text>
+  <text x="208" y="71" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" fill="#475569">Stories, Reading &amp; Writing</text>
+  <g transform="translate(356, 20)">
+    <rect x="6" y="10" width="64" height="54" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="2.2"/>
+    <line x1="14" y1="26" x2="62" y2="26" stroke="#818cf8" stroke-width="2.5"/><circle cx="24" cy="26" r="5" fill="#f97316"/><circle cx="38" cy="26" r="5" fill="#0ea5e9"/>
+    <line x1="14" y1="46" x2="62" y2="46" stroke="#818cf8" stroke-width="2.5"/><circle cx="32" cy="46" r="5" fill="#10b981"/><circle cx="48" cy="46" r="5" fill="#f59e0b"/>
+  </g>
+  <text x="546" y="48" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="13.5" font-weight="bold" fill="#3730a3">Logical-Mathematical</text>
+  <text x="546" y="71" text-anchor="middle" font-family="'Segoe UI', 'Noto Sans', sans-serif" font-size="11.5" fill="#475569">Puzzles, Coding &amp; Numbers</text>
+
+</svg>

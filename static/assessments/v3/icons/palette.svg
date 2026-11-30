@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Palette Icon">
+  <title>Palette Icon</title>
+<circle cx="16" cy="16" r="12" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2"/><circle cx="12" cy="13" r="2" fill="#ef4444"/><circle cx="18" cy="11" r="2" fill="#3b82f6"/><circle cx="21" cy="16" r="2" fill="#10b981"/>
+</svg>

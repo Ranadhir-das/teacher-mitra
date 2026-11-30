@@ -565,7 +565,7 @@ def generate_report_view(request, reference):
         return redirect("assessments:detail", reference=reference)
 
     schema_param = request.POST.get("schema", "").strip()
-    if schema_param and schema_param not in ("v2", "v12", "v3", "v3_complete"):
+    if schema_param and schema_param not in ("v2", "v12", "v3", "v3_complete", "v3_34page", "v3_final"):
         raise Http404("Unsupported report schema version.")
 
     with transaction.atomic():
@@ -616,12 +616,12 @@ def generate_report_view(request, reference):
         request,
         f"Assessment Report v{new_version} generated successfully.",
     )
-    if schema_param in ("v3", "v3_complete"):
+    if schema_param in ("v3", "v3_complete", "v3_34page", "v3_final"):
         download_url = reverse(
             "assessments:report_download",
             kwargs={"reference": assessment.reference, "version": new_version},
         )
-        return redirect(f"{download_url}?lang=en&schema=v3")
+        return redirect(f"{download_url}?lang=en&schema={schema_param}")
     return redirect(
         "assessments:report_download",
         reference=assessment.reference,
@@ -650,10 +650,17 @@ def report_download(request, reference, version):
         raise Http404("Unsupported language.")
 
     schema_param = request.GET.get("schema", "").strip()
-    if schema_param and schema_param not in ("v2", "v12", "v3_prototype", "v3", "v3_complete"):
+    if schema_param and schema_param not in ("v2", "v12", "v3_prototype", "v3", "v3_complete", "v3_34page", "v3_final"):
         raise Http404("Unsupported report schema version.")
 
-    if schema_param in ("v3", "v3_complete"):
+    if schema_param in ("v3_34page", "v3_final"):
+        pdf_content = generate_assessment_report(
+            assessment,
+            report_version=version,
+            language=lang,
+            schema_version="v3_34page",
+        )
+    elif schema_param in ("v3", "v3_complete"):
         pdf_content = generate_assessment_report(
             assessment,
             report_version=version,

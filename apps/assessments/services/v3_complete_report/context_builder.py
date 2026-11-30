@@ -65,6 +65,10 @@ WORK_PACKAGE_EDITION_MAP: Dict[str, str] = {
     "p3f": "v3.2-complete",
     "p3g": "v3.2-complete",
     "full": "v3.2-complete",
+    "v3_34page": "v3.4-final-34page",
+    "v3_final": "v3.4-final-34page",
+    "final_34": "v3.4-final-34page",
+    "v3_illustrated": "v3.4-final-34page",
 }
 
 
@@ -142,6 +146,8 @@ def build_v3_report_context(
         tpl_version = "3.0"
     elif work_package in ("p3b", "p3_b", "p3b1", "p3_b1", "complete_p3b"):
         tpl_version = "3.1"
+    elif work_package in ("v3_34page", "v3_final", "final_34", "v3_illustrated"):
+        tpl_version = "3.4"
     else:
         tpl_version = V3_COMPLETE_TEMPLATE_VERSION
 
@@ -200,7 +206,10 @@ def build_v3_report_context(
         overall_readiness_code = "INCOMPLETE_REPORT"
         report_mode_label = c["mode_incomplete"]
 
-    is_full_v3 = work_package in ("complete", "v3", "v3_complete", "p3f", "p3g", "full")
+    is_full_v3 = work_package in (
+        "complete", "v3", "v3_complete", "p3f", "p3g", "full",
+        "v3_34page", "v3_final", "final_34", "v3_illustrated",
+    )
     available_sections_summary = (
         (
             "পূর্ণাঙ্গ ৬-পর্ব (পর্ব ১–৬: পরিচিতি, ১০ আঙুলের গ্যালারি, শিখন ও আচরণ, ৮টি ক্ষেত্র, ক্যারিয়ার, SWOT, লক্ষ্য ও সম্মতি)"
