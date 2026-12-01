@@ -1,16 +1,22 @@
-{% load static %}<!doctype html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0284c7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1322">
 <title>{% block title %}Workspace{% endblock %} &middot; TeacherMitra CRM</title>
+<meta name="description" content="{% block meta_description %}TeacherMitra Education CRM workspace for student enquiries, counselling follow-ups, university admissions, referral partners, and bilingual student guidance reports.{% endblock %}">
+<meta name="robots" content="{% block meta_robots %}noindex, nofollow{% endblock %}">
+{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+<link rel="manifest" href="{% static 'manifest.webmanifest' %}?v=1">
 <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/favicon.png' %}?v=2">
 <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}?v=2">
 <link rel="apple-touch-icon" href="{% static 'img/teachermitra-icon.png' %}?v=2">
 <script src="{% static 'js/theme.js' %}?v=2"></script>
 <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
-<link href="{% static 'css/app.css' %}?v=teachermitra-13" rel="stylesheet">
+<link href="{% static 'css/app.css' %}?v=teachermitra-14" rel="stylesheet">
 {% block extra_head %}{% endblock %}
 </head>
 
@@ -220,7 +226,7 @@
 {% endblock %}
 
 <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
-<script src="{% static 'js/app.js' %}?v=teachermitra-7"></script>
+<script src="{% static 'js/app.js' %}?v=teachermitra-8"></script>
 <script src="{% static 'js/education.js' %}?v=1"></script>
 {% block extra_scripts %}{% endblock %}
 </body>

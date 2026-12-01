@@ -3,12 +3,14 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from apps.leads.views import lead_list
-from .views import health, ready
+from .views import health, ready, robots_txt, sitemap_xml
 from apps.dashboard.views import landing
 
 handler403 = "config.views.access_denied"
 
 urlpatterns = [
+    path("robots.txt", robots_txt, name="robots-txt"),
+    path("sitemap.xml", sitemap_xml, name="sitemap-xml"),
     path("health/", health, name="health"),
     path("health/ready/", ready, name="ready"),
     path("countries/", include("apps.universities.country_urls")),

@@ -10,7 +10,7 @@ class PartnerBoundaryMiddleware:
         user = request.user
         if user.is_authenticated and user.role == "PARTNER":
             path = request.path_info
-            allowed = (path in ("/health/", "/health/ready/") or path.startswith("/partner/") or path.startswith("/assessments/") or path.startswith("/static/") or
+            allowed = (path in ("/health/", "/health/ready/", "/robots.txt", "/sitemap.xml") or path.startswith("/partner/") or path.startswith("/assessments/") or path.startswith("/static/") or
                        path in ("/accounts/login/", "/accounts/logout/") or
                        path.startswith("/api/v1/education/") or path.startswith("/api/v1/auth/") or path.startswith("/api/v1/partners/my/"))
             if not allowed:

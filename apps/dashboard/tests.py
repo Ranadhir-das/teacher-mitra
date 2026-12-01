@@ -32,3 +32,83 @@ class DashboardFilterTests(TestCase):
         invalid = self.client.get(reverse("dashboard:index"), {"period": "unknown"})
         self.assertEqual(invalid.context["period"], "month")
         self.assertEqual(invalid.context["cards"][0]["value"], 1)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class LandingAndSeoTests(TestCase):
+    def test_landing_page_seo_metadata_and_json_ld(self):
+        import json
+        import re
+        from config.seo import LANDING_FAQS
+
+        resp = self.client.get(reverse("landing") + "?utm_source=test&utm_medium=social")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+
+        # Canonical URL strips query strings
+        self.assertIn('<link rel="canonical" href="http://testserver/">', html)
+        self.assertIn('name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', html)
+        self.assertIn('property="og:image" content="http://testserver/static/img/teachermitra-og.png"', html)
+        self.assertIn('property="og:image:width" content="1200"', html)
+        self.assertIn('property="og:image:height" content="630"', html)
+        self.assertIn('name="twitter:card" content="summary_large_image"', html)
+        self.assertIn('rel="manifest"', html)
+
+        # Single H1 and exact FAQ parity with JSON-LD FAQPage
+        self.assertEqual(len(re.findall(r"<h1\b", html)), 1)
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(match)
+        data = json.loads(match.group(1))
+        self.assertEqual(data["@context"], "https://schema.org")
+        types = {node["@type"] for node in data["@graph"]}
+        self.assertEqual(types, {"Organization", "WebSite", "SoftwareApplication", "WebPage", "FAQPage"})
+
+        faq_node = next(node for node in data["@graph"] if node["@type"] == "FAQPage")
+        self.assertEqual(len(faq_node["mainEntity"]), len(LANDING_FAQS))
+        for expected, schema_q in zip(LANDING_FAQS, faq_node["mainEntity"]):
+            self.assertEqual(schema_q["name"], expected["question"])
+            self.assertEqual(schema_q["acceptedAnswer"]["text"], expected["answer"])
+            self.assertIn(expected["question"], html)
+
+    @override_settings(SITE_URL="https://teachermitra.com")
+    def test_robots_txt_and_sitemap_xml_respect_site_url(self):
+        import xml.etree.ElementTree as ET
+
+        robots = self.client.get(reverse("robots-txt"))
+        self.assertEqual(robots.status_code, 200)
+        self.assertEqual(robots["Content-Type"], "text/plain; charset=utf-8")
+        robots_text = robots.content.decode("utf-8")
+        self.assertIn("Allow: /", robots_text)
+        self.assertIn("Allow: /partner/signup/", robots_text)
+        self.assertIn("Disallow: /admin/", robots_text)
+        self.assertIn("Disallow: /assessments/", robots_text)
+        self.assertIn("Sitemap: https://teachermitra.com/sitemap.xml", robots_text)
+
+        sitemap = self.client.get(reverse("sitemap-xml"))
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertEqual(sitemap["Content-Type"], "application/xml; charset=utf-8")
+        root = ET.fromstring(sitemap.content)
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [el.text for el in root.findall("sm:url/sm:loc", ns)]
+        self.assertEqual(
+            locs,
+            [
+                "https://teachermitra.com/",
+                "https://teachermitra.com/partner/signup/",
+            ],
+        )
+
+    def test_robots_directives_for_login_signup_and_private_dashboard(self):
+        login_resp = self.client.get(reverse("accounts:login"))
+        self.assertEqual(login_resp.status_code, 200)
+        self.assertContains(login_resp, '<meta name="robots" content="noindex, follow">')
+
+        signup_resp = self.client.get(reverse("partner-portal:signup"))
+        self.assertEqual(signup_resp.status_code, 200)
+        self.assertContains(signup_resp, '<meta name="robots" content="index, follow">')
+
+        admin = User.objects.create_user("seo-admin@example.invalid", name="SEO Admin", role="ADMIN")
+        self.client.force_login(admin)
+        dash_resp = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, '<meta name="robots" content="noindex, nofollow">')

@@ -13,6 +13,7 @@ if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("dj
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["teachermitra.com", "www.teachermitra.com"])
 if not ALLOWED_HOSTS or any("*" in host for host in ALLOWED_HOSTS):
     raise ImproperlyConfigured("Set explicit production ALLOWED_HOSTS; wildcards are forbidden.")
+SITE_URL = env("SITE_URL", default="https://teachermitra.com")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://teachermitra.com", "https://www.teachermitra.com"])
 if not CSRF_TRUSTED_ORIGINS or any(not origin.startswith("https://") or "*" in origin for origin in CSRF_TRUSTED_ORIGINS):
     raise ImproperlyConfigured("Production CSRF origins must be explicit HTTPS origins.")

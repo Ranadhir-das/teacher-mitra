@@ -15,10 +15,11 @@ from apps.followups.models import FollowUp
 from apps.leads.models import Lead
 from apps.leads.permissions import visible_leads, optimized, can_create
 from apps.partners.models import Partner
+from config.seo import build_landing_seo_context
 
 
 def landing(request):
-    return render(request, "landing.html")
+    return render(request, "landing.html", build_landing_seo_context(request))
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):

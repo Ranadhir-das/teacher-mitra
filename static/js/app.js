@@ -150,6 +150,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // --- Accessible Show / Hide Password Toggle ---
+  document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-password-toggle');
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!input) return;
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.classList.toggle('is-visible', !showing);
+      btn.setAttribute('aria-pressed', String(!showing));
+      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      btn.setAttribute('title', showing ? 'Show password' : 'Hide password');
+    });
+  });
+
   // --- Form Double-Submission Prevention ---
   document.querySelectorAll('form[method="post"]:not([data-no-busy])').forEach((form) => {
     form.addEventListener('submit', () => {

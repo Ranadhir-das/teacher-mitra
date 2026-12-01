@@ -11,7 +11,31 @@ EMPLOYEE_FIELDS = ("name", "email", "phone", "profile_photo", "role", "username"
 
 
 class LoginForm(AuthenticationForm):
-    username = forms.CharField(label="Email or username", widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "username"}))
+    username = forms.CharField(
+        label="Email or username",
+        widget=forms.TextInput(
+            attrs={
+                "autofocus": True,
+                "autocomplete": "username",
+                "spellcheck": "false",
+                "autocorrect": "off",
+                "autocapitalize": "none",
+                "enterkeyhint": "next",
+                "placeholder": "name@institution.com or username",
+            }
+        ),
+    )
+    password = forms.CharField(
+        label="Password",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "current-password",
+                "enterkeyhint": "done",
+                "placeholder": "Enter your password",
+            }
+        ),
+    )
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
