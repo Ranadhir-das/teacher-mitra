@@ -33,6 +33,20 @@ class DashboardFilterTests(TestCase):
         self.assertEqual(invalid.context["period"], "month")
         self.assertEqual(invalid.context["cards"][0]["value"], 1)
 
+    def test_redesigned_dashboard_renders_compact_kpis_and_local_charts(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse("dashboard:index"), {"period": "all"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "vendor/chart.umd.min.js")
+        self.assertContains(resp, "js/dashboard.js")
+        self.assertNotContains(resp, "cdn.jsdelivr.net")
+        for canvas_id in ("monthlyTrend", "statusDoughnut", "funnelBar", "sourcesBar", "mixDoughnut"):
+            self.assertContains(resp, f'id="{canvas_id}"')
+        self.assertIn("priority_chart_data", resp.context)
+        self.assertIn("partner_chart_data", resp.context)
+        self.assertIn("quick_stage_pills", resp.context)
+        self.assertGreaterEqual(len(resp.context["quick_stage_pills"]), 5)
+
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class LandingAndSeoTests(TestCase):

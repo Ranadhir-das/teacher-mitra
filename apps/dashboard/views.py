@@ -268,6 +268,64 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             for value, label in Lead.Status.choices if counts.get(value, 0)
         ]
 
+        # Priority Chart Data (Doughnut)
+        priority_counts = dict(queryset.order_by().values_list("priority").annotate(total=Count("id")))
+        priority_chart_data = [
+            {"label": label, "value": priority_counts.get(value, 0), "key": value}
+            for value, label in (
+                (Lead.Priority.URGENT, "Urgent"),
+                (Lead.Priority.HIGH, "High"),
+                (Lead.Priority.MEDIUM, "Medium"),
+                (Lead.Priority.LOW, "Low"),
+            )
+            if priority_counts.get(value, 0)
+        ]
+
+        # Partner Network Status Chart Data (Admin / Managers)
+        partner_chart_data = []
+        partner_summary = None
+        if can_manage_employees(self.request.user):
+            p_counts = dict(Partner.objects.order_by().values_list("status").annotate(total=Count("id")))
+            partner_chart_data = [
+                {"label": label, "value": p_counts.get(value, 0), "key": value}
+                for value, label in Partner.Status.choices
+                if p_counts.get(value, 0)
+            ]
+            partner_summary = {
+                "total": total_partners,
+                "active": active_partners,
+                "pending": pending_onboarding,
+                "leads": partner_leads_count,
+                "employees": active_employees_count,
+            }
+
+        # Compact Active Pipeline & Quick Stage Pills
+        active_pipeline_count = sum(
+            counts.get(s, 0)
+            for s in (
+                Lead.Status.INTERESTED,
+                Lead.Status.COUNSELLING,
+                Lead.Status.COURSE_SELECTED,
+                Lead.Status.APPLICATION_STARTED,
+                Lead.Status.APPLICATION_SUBMITTED,
+                Lead.Status.PAYMENT_PENDING,
+            )
+        )
+        quick_stage_pills = [
+            {"label": "New", "value": counts.get(Lead.Status.NEW, 0), "tone": "sky", "url": f"{reverse('leads:list')}?status=NEW"},
+            {"label": "Assigned", "value": counts.get(Lead.Status.ASSIGNED, 0), "tone": "indigo", "url": f"{reverse('leads:list')}?status=ASSIGNED"},
+            {"label": "Interested", "value": counts.get(Lead.Status.INTERESTED, 0), "tone": "teal", "url": f"{reverse('leads:list')}?status=INTERESTED"},
+            {"label": "Counselling", "value": counts.get(Lead.Status.COUNSELLING, 0), "tone": "violet", "url": f"{reverse('leads:list')}?status=COUNSELLING"},
+            {"label": "Lost", "value": counts.get(Lead.Status.LOST, 0), "tone": "slate", "url": f"{reverse('leads:list')}?status=LOST"},
+        ]
+        if can_manage_employees(self.request.user):
+            quick_stage_pills.extend([
+                {"label": "Employees", "value": active_employees_count, "tone": "orange", "url": reverse("accounts:employee-list")},
+                {"label": "Partners", "value": total_partners, "tone": "sky", "url": reverse("partners:list")},
+                {"label": "Approved Partners", "value": active_partners, "tone": "teal", "url": f"{reverse('partners:list')}?status=ACTIVE"},
+                {"label": "Partner Leads", "value": partner_leads_count, "tone": "indigo", "url": reverse("leads:list")},
+            ])
+
         # Sources Chart Data (Bar)
         source_labels_dict = dict(Lead.Source.choices)
         sources_data = [
@@ -295,13 +353,20 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             can_manage_employees=can_manage_employees(self.request.user),
             total_leads_in_period=total_leads_in_period,
             all_time_total=all_time_total,
+            active_pipeline_count=active_pipeline_count,
+            quick_stage_pills=quick_stage_pills,
             overdue_followups=overdue_followups,
             pending_application_count=pending_applications,
             admissions_confirmed=admissions_confirmed,
             conversion_rate=conversion_rate,
             funnel_stages=funnel_stages,
             status_chart_data=status_chart_data,
+            priority_chart_data=priority_chart_data,
+            partner_chart_data=partner_chart_data,
+            partner_summary=partner_summary,
             trend_chart_data={"labels": trend_labels, "leads": trend_leads, "admissions": trend_admissions},
+            six_month_leads_total=sum(trend_leads),
+            six_month_admissions_total=sum(trend_admissions),
             sources_data=sources_data,
             period_choices=period_choices,
             # For backward compatibility with existing template snippets:
