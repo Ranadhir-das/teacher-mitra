@@ -11,7 +11,10 @@
 <div class="sidebar-brand-wrap">
   <a class="brand" href="{% url 'partner-portal:dashboard' %}">
     <span class="brand-mark brand-mark-logo" aria-hidden="true">
-      <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" class="brand-logo-img">
+      <picture>
+        <source type="image/webp" srcset="{% static 'img/teachermitra-icon-88.webp' %}?v=1">
+        <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="36" height="36" decoding="async" class="brand-logo-img">
+      </picture>
     </span>
     <span class="brand-text">
       <span class="brand-title">Teacher<span>Mitra</span></span>

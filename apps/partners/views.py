@@ -222,7 +222,8 @@ def signup(request):
             else:
                 messages.success(request, "Account created. Sign in to complete onboarding and submit it for approval.")
                 return redirect("accounts:login")
-    return render(request, "partner_portal/signup.html", {"form": form})
+    from config.seo import build_partner_signup_seo_context
+    return render(request, "partner_portal/signup.html", {"form": form, **build_partner_signup_seo_context(request)})
 
 
 @manager_required

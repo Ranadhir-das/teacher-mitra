@@ -45,7 +45,7 @@
 
           <div style="height: 140px; background: #f8fafc;" class="d-flex align-items-center justify-content-center overflow-hidden rounded border mb-2">
             {% if crop.image_file %}
-            <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" class="img-fluid" style="max-height: 140px; object-fit: contain;">
+            <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" width="108" height="140" loading="lazy" decoding="async" class="img-fluid" style="max-height: 140px; object-fit: contain;">
             {% else %}
             <span class="text-danger small">Image Missing</span>
             {% endif %}
@@ -103,7 +103,7 @@
 
           <div style="height: 140px; background: #f8fafc;" class="d-flex align-items-center justify-content-center overflow-hidden rounded border mb-2">
             {% if crop.image_file %}
-            <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" class="img-fluid" style="max-height: 140px; object-fit: contain;">
+            <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" width="108" height="140" loading="lazy" decoding="async" class="img-fluid" style="max-height: 140px; object-fit: contain;">
             {% else %}
             <span class="text-danger small">Image Missing</span>
             {% endif %}

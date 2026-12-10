@@ -94,8 +94,12 @@ class LandingAndSeoTests(TestCase):
         robots_text = robots.content.decode("utf-8")
         self.assertIn("Allow: /", robots_text)
         self.assertIn("Allow: /partner/signup/", robots_text)
+        self.assertIn("Allow: /static/", robots_text)
         self.assertIn("Disallow: /admin/", robots_text)
+        self.assertIn("Disallow: /workspace/", robots_text)
         self.assertIn("Disallow: /assessments/", robots_text)
+        self.assertIn("Disallow: /media/", robots_text)
+        self.assertIn("Disallow: /private_documents/", robots_text)
         self.assertIn("Sitemap: https://teachermitra.com/sitemap.xml", robots_text)
 
         sitemap = self.client.get(reverse("sitemap-xml"))
@@ -104,6 +108,7 @@ class LandingAndSeoTests(TestCase):
         root = ET.fromstring(sitemap.content)
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [el.text for el in root.findall("sm:url/sm:loc", ns)]
+        lastmods = [el.text for el in root.findall("sm:url/sm:lastmod", ns)]
         self.assertEqual(
             locs,
             [
@@ -111,15 +116,49 @@ class LandingAndSeoTests(TestCase):
                 "https://teachermitra.com/partner/signup/",
             ],
         )
+        self.assertEqual(len(lastmods), 2)
+        for lm in lastmods:
+            self.assertRegex(lm, r"^\d{4}-\d{2}-\d{2}$")
 
     def test_robots_directives_for_login_signup_and_private_dashboard(self):
+        import json
+        import re
+
         login_resp = self.client.get(reverse("accounts:login"))
         self.assertEqual(login_resp.status_code, 200)
         self.assertContains(login_resp, '<meta name="robots" content="noindex, follow">')
+        self.assertContains(login_resp, '<link rel="canonical" href="http://testserver/accounts/login/">')
+        self.assertContains(login_resp, 'property="og:title" content="Sign in — TeacherMitra Education CRM"')
+        self.assertContains(login_resp, 'name="twitter:card" content="summary_large_image"')
+        self.assertContains(login_resp, 'type="image/webp"')
+        login_html = login_resp.content.decode("utf-8")
+        login_ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', login_html, re.S)
+        self.assertIsNotNone(login_ld)
+        self.assertEqual({n["@type"] for n in json.loads(login_ld.group(1))["@graph"]}, {"WebPage", "BreadcrumbList"})
 
         signup_resp = self.client.get(reverse("partner-portal:signup"))
         self.assertEqual(signup_resp.status_code, 200)
         self.assertContains(signup_resp, '<meta name="robots" content="index, follow">')
+        self.assertContains(signup_resp, '<link rel="canonical" href="http://testserver/partner/signup/">')
+        self.assertContains(signup_resp, 'property="og:title" content="Become a Referral Partner — TeacherMitra Education CRM"')
+        self.assertContains(signup_resp, 'name="twitter:title" content="Become a Referral Partner — TeacherMitra Education CRM"')
+        self.assertContains(signup_resp, 'type="image/webp"')
+        self.assertContains(signup_resp, f'href="{reverse("landing")}"')
+        signup_html = signup_resp.content.decode("utf-8")
+        self.assertEqual(len(re.findall(r"<h1\b", signup_html)), 1)
+        signup_ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', signup_html, re.S)
+        self.assertIsNotNone(signup_ld)
+        self.assertEqual(
+            {n["@type"] for n in json.loads(signup_ld.group(1))["@graph"]},
+            {"Organization", "WebPage", "BreadcrumbList"},
+        )
+
+        # Verify landing internal #anchor links resolve to real IDs and WebP images are used
+        landing_html = self.client.get(reverse("landing")).content.decode("utf-8")
+        self.assertIn('type="image/webp"', landing_html)
+        anchor_targets = set(re.findall(r'href="#([a-zA-Z0-9_-]+)"', landing_html))
+        dom_ids = set(re.findall(r'\bid="([a-zA-Z0-9_-]+)"', landing_html))
+        self.assertTrue(anchor_targets.issubset(dom_ids), f"Broken #anchors: {anchor_targets - dom_ids}")
 
         admin = User.objects.create_user("seo-admin@example.invalid", name="SEO Admin", role="ADMIN")
         self.client.force_login(admin)

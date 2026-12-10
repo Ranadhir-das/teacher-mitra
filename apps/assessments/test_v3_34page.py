@@ -839,27 +839,21 @@ class Final34PageReportTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode("utf-8")
 
-        # 1. Existing editions & new flagship 34-page DMIT default preserved in generate form & top bar
+        # 1. Detail page exposes streamlined latest-report generation controls (hidden dmit_34 + language selector)
         gen_url = reverse("assessments:generate_report", args=[assessment.reference])
         self.assertIn(f'action="{gen_url}"', html)
-        self.assertIn('<option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>', html)
-        self.assertIn('<option value="v3">TeacherMitra V3 Complete Report</option>', html)
+        self.assertIn('<input type="hidden" name="schema" value="dmit_34">', html)
         self.assertIn('<option value="en" selected>English</option>', html)
-        self.assertIn(
-            '<option value="v3_34page">34-Page Illustrated Report — English / Bengali</option>',
-            html,
-        )
-        self.assertIn('<option value="v2">Legacy Report (v2 / v12 Archive)</option>', html)
+        self.assertIn("Generate Report PDF", html)
+        self.assertNotIn("34-Page", html)
 
-        # 2. Download dropdown exposes existing V3 + new 34-Page EN/BN + Legacy v2 links
+        # 2. Download dropdown exposes ONLY the latest built report PDF (English & Bengali)
         dl_v1 = reverse("assessments:report_download", args=[assessment.reference, report.version])
-        self.assertIn(f'{dl_v1}?lang=en&amp;schema=v3', html)
-        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=v3', html)
-        self.assertIn(f'{dl_v1}?lang=en&amp;schema=v3_34page', html)
-        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=v3_34page', html)
-        self.assertIn("34-Page Illustrated Report — English / Bengali", html)
-        self.assertIn(f'{dl_v1}?lang=en&amp;schema=v2', html)
-        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=v2', html)
+        self.assertIn(f'{dl_v1}?lang=en&amp;schema=dmit_34', html)
+        self.assertIn(f'{dl_v1}?lang=bn&amp;schema=dmit_34', html)
+        self.assertNotIn(f'{dl_v1}?lang=en&amp;schema=v2', html)
+        self.assertNotIn(f'{dl_v1}?lang=en&amp;schema=v3', html)
+        self.assertNotIn(f'{dl_v1}?lang=en&amp;schema=v3_34page', html)
 
         # 3. POST generate_report with schema=v3_34page & lang=en redirects to EN 34-page download
         post_en = admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
@@ -890,9 +884,12 @@ class Final34PageReportTests(TestCase):
         finally:
             doc_bn.close()
 
-        # 5. Detail page renders edition badge for newly generated 34-page version
+        # 5. Detail page renders ONLY the latest generated report version (v3.0) with clean PDF badge
         resp_after = admin_client.get(detail_url)
-        self.assertContains(resp_after, "34-Page Illustrated")
+        self.assertContains(resp_after, "Latest Report (v3.0)")
+        self.assertContains(resp_after, "PDF Report")
+        self.assertNotContains(resp_after, "Latest Report (v1.0)")
+        self.assertNotContains(resp_after, "Latest Report (v2.0)")
 
         # 6. Invalid lang/schema rejected cleanly with 404
         self.assertEqual(admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "fr"}).status_code, 404)
@@ -947,9 +944,10 @@ class Final34PageReportTests(TestCase):
         self.assertNotIn('id="report-schema-select"', html_pa)
         self.assertNotIn("Generate Report PDF", html_pa)
         self.assertNotIn("Generate V3 Report PDF", html_pa)
-        self.assertIn(f"{dl_url}?lang=en&amp;schema=v3_34page", html_pa)
-        self.assertIn(f"{dl_url}?lang=bn&amp;schema=v3_34page", html_pa)
-        # Permitted partner can download existing report in 34-page format
+        self.assertIn(f"{dl_url}?lang=en&amp;schema=dmit_34", html_pa)
+        self.assertIn(f"{dl_url}?lang=bn&amp;schema=dmit_34", html_pa)
+        # Permitted partner can download existing report in both dmit_34 and compat v3_34page formats
+        self.assertEqual(partner_a_client.get(f"{dl_url}?lang=en&schema=dmit_34").status_code, 200)
         self.assertEqual(partner_a_client.get(f"{dl_url}?lang=en&schema=v3_34page").status_code, 200)
         # Partner POST to generate_report must not create a new report
         partner_a_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
@@ -972,8 +970,8 @@ class Final34PageReportTests(TestCase):
         html_c = resp_c.content.decode("utf-8")
         self.assertIn('id="top-generate-report-form"', html_c)
         self.assertIn('id="panel-generate-report-form"', html_c)
-        self.assertIn('<option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>', html_c)
-        self.assertIn("34-Page Illustrated Report — English / Bengali", html_c)
+        self.assertIn('<input type="hidden" name="schema" value="dmit_34">', html_c)
+        self.assertIn("Generate Report PDF", html_c)
         post_c = c_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
         self.assertEqual(post_c.status_code, 302)
         self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), 2)
@@ -985,7 +983,7 @@ class Final34PageReportTests(TestCase):
         html_adm = resp_adm.content.decode("utf-8")
         self.assertIn('id="top-generate-report-form"', html_adm)
         self.assertIn('id="panel-generate-report-form"', html_adm)
-        self.assertIn('<option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>', html_adm)
+        self.assertIn('<input type="hidden" name="schema" value="dmit_34">', html_adm)
         post_adm = admin_client.post(gen_url, data={"schema": "v3"})
         self.assertEqual(post_adm.status_code, 302)
         self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), 3)
@@ -1049,7 +1047,7 @@ class Final34PageReportTests(TestCase):
         resp_rev = admin_client.get(reverse("assessments:detail", args=[pending.reference]))
         self.assertEqual(resp_rev.status_code, 200)
         self.assertContains(resp_rev, 'id="report-incomplete-hint"')
-        self.assertContains(resp_rev, "34-Page Illustrated Report — English / Bengali")
+        self.assertContains(resp_rev, "Generate Report PDF")
 
         gen_url = reverse("assessments:generate_report", args=[pending.reference])
         post_inc = admin_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})

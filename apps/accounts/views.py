@@ -45,6 +45,12 @@ class WebLoginView(LoginView):
     authentication_form = LoginForm
     redirect_authenticated_user = True
 
+    def get_context_data(self, **kwargs):
+        from config.seo import build_login_seo_context
+        context = super().get_context_data(**kwargs)
+        context.update(build_login_seo_context(self.request))
+        return context
+
     def get_success_url(self):
         if self.request.user.role == User.Role.PARTNER:
             return reverse_lazy("partner-portal:dashboard")

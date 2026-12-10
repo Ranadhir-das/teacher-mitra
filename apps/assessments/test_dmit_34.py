@@ -432,9 +432,13 @@ class Dmit34IllustratedReportTests(TestCase):
         self.assertEqual(r_rev.status_code, 302)
         self.assertEqual(a.crops.filter(ridge_count=16).count(), 10)
 
-        # 3. Detail page defaults to dmit_34 & generates 34-page PDF
+        # 3. Detail page defaults cleanly to latest PDF report (dmit_34, no hardcoded '34-Page' or old editions)
         r_det = admin_client.get(detail_url)
-        self.assertContains(r_det, '<option value="dmit_34" selected>')
+        self.assertContains(r_det, '<input type="hidden" name="schema" value="dmit_34">')
+        self.assertContains(r_det, "Generate Report PDF")
+        self.assertNotContains(r_det, "34-Page")
+        self.assertNotContains(r_det, "schema=v2")
+        self.assertNotContains(r_det, "schema=v3")
         r_gen = admin_client.post(gen_url, data={"schema": "dmit_34", "lang": "en"})
         self.assertEqual(r_gen.status_code, 302)
         self.assertIn("schema=dmit_34", r_gen.url)
@@ -448,6 +452,16 @@ class Dmit34IllustratedReportTests(TestCase):
             self.assertIn("New Town Action Area I", txt)
         finally:
             doc.close()
+
+        # Generating a second version displays ONLY the latest report (v2.0), never cluttering with v1.0
+        r_gen2 = admin_client.post(gen_url, data={"schema": "dmit_34", "lang": "bn"})
+        self.assertEqual(r_gen2.status_code, 302)
+        r_det2 = admin_client.get(detail_url)
+        self.assertContains(r_det2, "Latest Report (v2.0)")
+        self.assertNotContains(r_det2, "Latest Report (v1.0)")
+        self.assertNotContains(r_det2, "/report/v1/")
+        self.assertContains(r_det2, "/report/v2/?lang=en&amp;schema=dmit_34")
+        self.assertContains(r_det2, "/report/v2/?lang=bn&amp;schema=dmit_34")
 
         # 4. Cross-tenant Partner B denied across edit, generate, and download
         client_b = Client()

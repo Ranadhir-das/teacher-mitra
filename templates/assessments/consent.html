@@ -20,7 +20,7 @@
   <div class="col-lg-5">
     {# Current Status Card #}
     <div class="panel mb-4">
-      <h3 class="h5 fw-bold mb-3">Current Consent State</h3>
+      <h2 class="h5 fw-bold mb-3">Current Consent State</h2>
       <dl class="detail-grid">
         <div>
           <dt>Status</dt>
@@ -52,14 +52,14 @@
 
       {% if assessment.consent_notes %}
       <hr>
-      <h4 class="h6 fw-bold text-muted">Existing Verification Record</h4>
+      <h3 class="h6 fw-bold text-muted">Existing Verification Record</h3>
       <div class="p-2 bg-light rounded small text-muted font-monospace" style="white-space: pre-line;">{{ assessment.consent_notes }}</div>
       {% endif %}
     </div>
 
     {# Student / Guardian Identity Summary #}
     <div class="panel mb-4">
-      <h3 class="h5 fw-bold mb-3">Student &amp; Identity Verification</h3>
+      <h2 class="h5 fw-bold mb-3">Student &amp; Identity Verification</h2>
       <dl class="detail-grid">
         <div>
           <dt>Full Name</dt>
@@ -85,7 +85,7 @@
 
       {% if assessment.is_minor %}
       <hr>
-      <h4 class="h6 fw-bold text-muted">Guardian Information</h4>
+      <h3 class="h6 fw-bold text-muted">Guardian Information</h3>
       <dl class="detail-grid">
         <div>
           <dt>Guardian Name</dt>
@@ -109,7 +109,7 @@
 
     {# Legal and Scientific Disclosure #}
     <div class="panel mb-4 border-warning">
-      <h3 class="h5 fw-bold text-danger mb-2">Legal &amp; Scientific Limitations</h3>
+      <h2 class="h5 fw-bold text-danger mb-2">Legal &amp; Scientific Limitations</h2>
       <p class="small text-muted mb-2">
         Fingerprint dermatoglyphic patterns are permanent morphological biological skin features.
       </p>
@@ -125,7 +125,7 @@
 
     {# Privacy and Data Protection #}
     <div class="panel">
-      <h3 class="h5 fw-bold mb-2">Privacy &amp; Data Rights</h3>
+      <h2 class="h5 fw-bold mb-2">Privacy &amp; Data Rights</h2>
       <ul class="small text-muted ps-3 mb-0">
         <li><strong>Restricted Storage:</strong> Scans, cropped prints, and generated PDF reports are stored in private document storage with tenant centre isolation. No public URLs are ever issued.</li>
         <li><strong>Purpose Limitation:</strong> Biometric data is used strictly for the requested educational assessment. It is never sold, shared, or used for third-party tracking.</li>
@@ -137,7 +137,7 @@
   {# Right Column: Consent Decision Form #}
   <div class="col-lg-7">
     <div class="panel">
-      <h3 class="h4 fw-bold mb-2">Record Consent Decision</h3>
+      <h2 class="h4 fw-bold mb-2">Record Consent Decision</h2>
       <p class="text-muted small mb-4">
         Review the candidate's documentation, verify their identity, and record the verified decision below.
         Consent must never be preselected or assumed.

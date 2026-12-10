@@ -63,7 +63,7 @@
           {% csrf_token %}
           <input type="hidden" name="schema" value="dmit_34">
           <button type="submit" class="btn btn-primary">
-            Generate 34-Page DMIT Report PDF
+            Generate Report PDF
           </button>
         </form>
         {% endif %}
@@ -95,8 +95,8 @@
       <span class="fw-bold fs-6">{% if consent_granted %}{{ crops.count }}{% else %}0{% endif %} / 10 Captured</span>
     </div>
     <div>
-      <span class="text-muted small d-block">Reports Issued</span>
-      <span class="fw-bold fs-6">{% if consent_granted %}{{ reports.count }}{% else %}0{% endif %} Version{{ reports.count|pluralize }}</span>
+      <span class="text-muted small d-block">Latest Report</span>
+      <span class="fw-bold fs-6">{% if consent_granted and latest_report %}v{{ latest_report.version }}.0 Ready{% else %}Not Generated{% endif %}</span>
     </div>
   </div>
 </div>
@@ -148,7 +148,7 @@
             <span class="fw-bold small text-truncate d-block mb-1">{{ crop.get_finger_display }}</span>
             <div style="height: 100px; background: #f8fafc;" class="d-flex align-items-center justify-content-center overflow-hidden rounded border mb-2">
               {% if crop.image_file %}
-              <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" class="img-fluid" style="max-height: 100px; object-fit: contain;">
+              <img src="{% url 'assessments:crop_image' crop.pk %}" alt="{{ crop.get_finger_display }}" width="80" height="100" loading="lazy" decoding="async" class="img-fluid" style="max-height: 100px; object-fit: contain;">
               {% else %}
               <span class="text-muted small">No Image</span>
               {% endif %}
@@ -167,132 +167,73 @@
       {% endif %}
     </div>
 
-    {# Generated Reports #}
+    {# Generated Report PDF #}
     <div class="panel mb-4" id="generated-reports-panel">
       <div class="section-heading mb-3">
-        <h2 id="generated-reports-heading">Generated PDF Reports</h2>
+        <h2 id="generated-reports-heading">Report PDF</h2>
       </div>
 
       {% if consent_granted %}
         {% if can_review %}
           {% if assessment.status == 'REVIEWED' or assessment.status == 'REPORT_GENERATED' %}
           <form method="post" action="{% url 'assessments:generate_report' assessment.reference %}" id="panel-generate-report-form" aria-labelledby="generated-reports-heading" class="row g-2 align-items-end mb-3 p-3 bg-light border rounded">
-        {% csrf_token %}
-        <div class="col-md-6">
-          <label for="report-schema-select" class="form-label small fw-semibold mb-1">Report Edition</label>
-          <select id="report-schema-select" name="schema" class="form-select form-select-sm"{% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' or crops.count < 10 %} aria-describedby="report-incomplete-hint"{% endif %}>
-            <option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>
-            <option value="v3">TeacherMitra V3 Complete Report</option>
-            <option value="v3_34page">34-Page Illustrated Report — English / Bengali</option>
-            <option value="v2">Legacy Report (v2 / v12 Archive)</option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label for="report-lang-select" class="form-label small fw-semibold mb-1">Language</label>
-          <select id="report-lang-select" name="lang" class="form-select form-select-sm">
-            <option value="en" selected>English</option>
-            <option value="bn">Bengali (বাংলা)</option>
-          </select>
-        </div>
-        <div class="col-md-3 d-grid">
-          <button type="submit" class="btn btn-sm btn-primary">
-            Generate Report PDF
-          </button>
-        </div>
-        {% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' or crops.count < 10 %}
-        <div id="report-incomplete-hint" class="col-12 small text-muted mt-1">
-          Student data is partially incomplete ({{ crops.count }}/10 fingerprints{% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' %}; questionnaire pending{% endif %}). Missing sections will remain transparently marked pending without fabricating scores.
-        </div>
-        {% endif %}
-      </form>
+            {% csrf_token %}
+            <input type="hidden" name="schema" value="dmit_34">
+            <div class="col-md-7">
+              <label for="report-lang-select" class="form-label small fw-semibold mb-1">Report Language</label>
+              <select id="report-lang-select" name="lang" class="form-select form-select-sm"{% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' or crops.count < 10 %} aria-describedby="report-incomplete-hint"{% endif %}>
+                <option value="en" selected>English</option>
+                <option value="bn">Bengali (বাংলা)</option>
+              </select>
+            </div>
+            <div class="col-md-5 d-grid">
+              <button type="submit" class="btn btn-sm btn-primary">
+                Generate Report PDF
+              </button>
+            </div>
+            {% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' or crops.count < 10 %}
+            <div id="report-incomplete-hint" class="col-12 small text-muted mt-1">
+              Student data is partially incomplete ({{ crops.count }}/10 fingerprints{% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' %}; questionnaire pending{% endif %}). Missing sections will remain transparently marked pending without fabricating scores.
+            </div>
+            {% endif %}
+          </form>
           {% endif %}
         {% endif %}
       {% endif %}
 
       {% if not consent_granted %}
       <p class="text-muted small">Reports are hidden because biometric consent is {% if assessment.consent_status == 'REVOKED' %}revoked{% else %}pending{% endif %}.</p>
-      {% elif reports %}
+      {% elif latest_report %}
       <div class="list-group list-group-flush border rounded">
-        {% for rep in reports %}
-        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+        <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
           <div>
-            <span class="fw-bold">Version {{ rep.version }}.0</span>
-            {% if rep.summary_data.work_package_edition == 'v4.0-dmit-classic-34page' %}
-            <span class="badge bg-primary text-white ms-1">34-Page DMIT Illustrated</span>
-            {% elif rep.summary_data.work_package_edition == 'v3.4-final-34page' %}
-            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1">34-Page Illustrated</span>
-            {% elif rep.summary_data.report_schema_version == 'v2' %}
-            <span class="badge bg-secondary-subtle text-secondary border ms-1">Legacy v2</span>
-            {% else %}
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">V3 Complete</span>
-            {% endif %}
-            <small class="text-muted d-block">Generated on {{ rep.generated_at|date:"d M Y H:i" }} by {{ rep.generated_by.name }}</small>
+            <span class="fw-bold">Latest Report (v{{ latest_report.version }}.0)</span>
+            <span class="badge bg-primary text-white ms-1">PDF Report</span>
+            <small class="text-muted d-block">Generated on {{ latest_report.generated_at|date:"d M Y H:i" }} by {{ latest_report.generated_by.name }}</small>
           </div>
           <div class="dropdown">
             <button class="btn btn-sm btn-outline-primary dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <span>Download PDF<span class="visually-hidden"> for Version {{ rep.version }}.0</span></span>
+              <span>Download PDF<span class="visually-hidden"> (Version {{ latest_report.version }}.0)</span></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-              <li><h6 class="dropdown-header">34-Page Classic Illustrated DMIT Report (Recommended)</h6></li>
               <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=dmit_34" target="_blank" rel="noopener noreferrer">
-                  <span class="badge bg-primary text-white">DMIT EN</span>
-                  <span>34-Page DMIT Report — English<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference latest_report.version %}?lang=en&amp;schema=dmit_34" target="_blank" rel="noopener noreferrer">
+                  <span class="badge bg-primary text-white">EN</span>
+                  <span>Download PDF — English<span class="visually-hidden"> (Version {{ latest_report.version }}.0)</span></span>
                 </a>
               </li>
               <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=dmit_34" target="_blank" rel="noopener noreferrer">
-                  <span class="badge bg-success text-white">DMIT BN</span>
-                  <span>34-Page DMIT Report — <span lang="bn">বাংলা</span><span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
-                </a>
-              </li>
-              <li><hr class="dropdown-divider"></li>
-              <li><h6 class="dropdown-header">TeacherMitra V3 Complete Report</h6></li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=v3" target="_blank" rel="noopener noreferrer">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">EN</span>
-                  <span>Download V3 PDF — English<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=v3" target="_blank" rel="noopener noreferrer">
-                  <span class="badge bg-success-subtle text-success border border-success-subtle">BN</span>
-                  <span lang="bn">V3 PDF ডাউনলোড করুন — বাংলা<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
-                </a>
-              </li>
-              <li><hr class="dropdown-divider"></li>
-              <li><h6 class="dropdown-header">34-Page Illustrated Report — English / Bengali</h6></li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=v3_34page" target="_blank" rel="noopener noreferrer">
-                  <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">34P EN</span>
-                  <span>34-Page Illustrated Report — English<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=v3_34page" target="_blank" rel="noopener noreferrer">
-                  <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">34P BN</span>
-                  <span>34-Page Illustrated Report — Bengali <span lang="bn" class="text-muted small">(বাংলা)</span><span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
-                </a>
-              </li>
-              <li><hr class="dropdown-divider"></li>
-              <li><h6 class="dropdown-header">Legacy Report (Archive)</h6></li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-1 small text-muted" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=v2" target="_blank" rel="noopener noreferrer">
-                  <span>Legacy PDF — English (v2)<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center gap-2 py-1 small text-muted" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=v2" target="_blank" rel="noopener noreferrer">
-                  <span>Legacy PDF — <span lang="bn">বাংলা</span> (v2)<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference latest_report.version %}?lang=bn&amp;schema=dmit_34" target="_blank" rel="noopener noreferrer">
+                  <span class="badge bg-success text-white">BN</span>
+                  <span>Download PDF — <span lang="bn">বাংলা</span><span class="visually-hidden"> (Version {{ latest_report.version }}.0)</span></span>
                 </a>
               </li>
             </ul>
           </div>
         </div>
-        {% endfor %}
       </div>
       {% else %}
-      <p class="text-muted small">No reports compiled yet. Complete fingerprint review to generate the final multi-page PDF report.</p>
+      <p class="text-muted small">No report generated yet. Complete fingerprint review to generate the PDF report.</p>
       {% endif %}
     </div>
 

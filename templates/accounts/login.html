@@ -1,6 +1,10 @@
 {% extends 'base.html' %}{% load static %}
 {% block title %}Sign in{% endblock %}
 {% block meta_description %}Sign in to your TeacherMitra Education CRM workspace for student enquiries, counselling follow-ups, university admissions, referral partners, and bilingual assessment reports.{% endblock %}
+{% block og_title %}Sign in — TeacherMitra Education CRM{% endblock %}
+{% block og_description %}Sign in to your TeacherMitra Education CRM workspace for student enquiries, counselling follow-ups, university admissions, referral partners, and bilingual assessment reports.{% endblock %}
+{% block twitter_title %}Sign in — TeacherMitra Education CRM{% endblock %}
+{% block twitter_description %}Secure sign-in for TeacherMitra administrators, education counsellors, and approved referral partners.{% endblock %}
 {% block meta_robots %}noindex, follow{% endblock %}
 {% block body %}
 <main class="login-page" id="main-content">
@@ -9,7 +13,10 @@
     <div class="login-story-top">
       <a class="brand" href="{% url 'landing' %}" aria-label="Back to TeacherMitra home">
         <span class="brand-mark brand-mark-logo" aria-hidden="true">
-          <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="44" height="44" class="brand-logo-img">
+          <picture>
+            <source type="image/webp" srcset="{% static 'img/teachermitra-icon-88.webp' %}?v=1">
+            <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="44" height="44" fetchpriority="high" decoding="async" class="brand-logo-img">
+          </picture>
         </span>
         <span class="brand-text">
           <span class="brand-title">Teacher<span>Mitra</span></span>

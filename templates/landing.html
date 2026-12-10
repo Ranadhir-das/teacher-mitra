@@ -42,7 +42,7 @@
   <link rel="apple-touch-icon" href="{% static 'img/teachermitra-icon.png' %}?v=2">
   <script type="application/ld+json">{{ seo_json_ld }}</script>
   <script src="{% static 'js/theme.js' %}?v=2"></script>
-  <link rel="stylesheet" href="{% static 'css/landing.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/landing.css' %}?v=5">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -51,7 +51,10 @@
     <div class="header-inner">
       <a class="brand" href="{% url 'landing' %}" aria-label="TeacherMitra home" aria-current="page">
         <span class="brand-mark" aria-hidden="true">
-          <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="40" height="40" fetchpriority="high">
+          <picture>
+            <source type="image/webp" srcset="{% static 'img/teachermitra-icon-88.webp' %}?v=1">
+            <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="40" height="40" fetchpriority="high" decoding="async">
+          </picture>
         </span>
         <span class="brand-text">
           <span class="brand-name">Teacher<span>Mitra</span></span>
@@ -169,7 +172,10 @@
           <div class="workspace-preview" data-preview-switcher>
             <div class="preview-chrome">
               <div class="preview-brand">
-                <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="22" height="22">
+                <picture>
+                  <source type="image/webp" srcset="{% static 'img/teachermitra-icon-88.webp' %}?v=1">
+                  <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="22" height="22" decoding="async">
+                </picture>
                 <span>TeacherMitra Workspace</span>
               </div>
               <div class="preview-pills" aria-hidden="true">
@@ -754,7 +760,10 @@
       <div class="footer-brand-col">
         <a class="brand" href="{% url 'landing' %}" aria-label="TeacherMitra home">
           <span class="brand-mark brand-mark-sm" aria-hidden="true">
-            <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="34" height="34" loading="lazy">
+            <picture>
+              <source type="image/webp" srcset="{% static 'img/teachermitra-icon-88.webp' %}?v=1">
+              <img src="{% static 'img/teachermitra-icon.png' %}?v=2" alt="" width="34" height="34" loading="lazy" decoding="async">
+            </picture>
           </span>
           <span class="brand-text">
             <span class="brand-name">Teacher<span>Mitra</span></span>

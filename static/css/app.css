@@ -5695,7 +5695,8 @@ body.sidebar-mobile-open {
 }
 
 .workspace .sidebar .brand-mark.brand-mark-logo,
-.login-story .brand-mark.brand-mark-logo {
+.login-story .brand-mark.brand-mark-logo,
+.signup-panel .brand-mark.brand-mark-logo {
     width: 48px;
     height: 48px;
     flex: 0 0 48px;
@@ -5704,6 +5705,23 @@ body.sidebar-mobile-open {
     background: #ffffff;
     border: 1px solid var(--tm-border);
     box-shadow: 0 4px 12px rgba(2, 132, 199, 0.16);
+}
+
+.brand-mark picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 575.98px) {
+    .signup-page {
+        padding: 20px 12px;
+    }
+    .signup-panel {
+        padding: 22px 16px;
+    }
 }
 
 .workspace .sidebar .brand-title {

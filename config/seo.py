@@ -129,6 +129,17 @@ def build_landing_seo_context(request):
                 "width": 256,
                 "height": 256,
             },
+            "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Kolkata",
+                "addressRegion": "West Bengal",
+                "addressCountry": "IN",
+            },
+            "contactPoint": {
+                "@type": "ContactPoint",
+                "contactType": "customer support",
+                "availableLanguage": ["English", "Bengali"],
+            },
             "description": (
                 "Education CRM and holistic student guidance platform for counselling centres, "
                 "admissions teams, and referral partners."
@@ -204,5 +215,86 @@ def build_landing_seo_context(request):
         "og_image_url": og_image_url,
         "seo_description": description,
         "seo_faqs": LANDING_FAQS,
+        "seo_json_ld": safe_json_ld({"@context": "https://schema.org", "@graph": graph}),
+    }
+
+
+def build_partner_signup_seo_context(request):
+    """Build canonical, BreadcrumbList, Organization, and WebPage JSON-LD for Partner Signup."""
+    home_url = build_canonical_url(request, reverse("landing"))
+    page_url = build_canonical_url(request, reverse("partner-portal:signup"))
+    og_image_url = build_static_absolute_url(request, "img/teachermitra-og.png")
+    logo_url = build_static_absolute_url(request, "img/teachermitra-icon.png")
+    description = (
+        "Register as a TeacherMitra referral partner to submit student referrals, track live "
+        "university admission progress, download consented bilingual reports, and view transparent commissions."
+    )
+    graph = [
+        {
+            "@type": "Organization",
+            "@id": f"{home_url}#organization",
+            "name": "TeacherMitra",
+            "url": home_url,
+            "logo": {"@type": "ImageObject", "url": logo_url, "width": 256, "height": 256},
+        },
+        {
+            "@type": "WebPage",
+            "@id": f"{page_url}#webpage",
+            "url": page_url,
+            "name": "Become a Referral Partner — TeacherMitra Education CRM",
+            "description": description,
+            "inLanguage": "en",
+            "isPartOf": {"@id": f"{home_url}#website"},
+            "primaryImageOfPage": {"@type": "ImageObject", "url": og_image_url, "width": 1200, "height": 630},
+        },
+        {
+            "@type": "BreadcrumbList",
+            "@id": f"{page_url}#breadcrumb",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": home_url},
+                {"@type": "ListItem", "position": 2, "name": "Become a Referral Partner", "item": page_url},
+            ],
+        },
+    ]
+    return {
+        "canonical_url": page_url,
+        "og_image_url": og_image_url,
+        "seo_description": description,
+        "seo_json_ld": safe_json_ld({"@context": "https://schema.org", "@graph": graph}),
+    }
+
+
+def build_login_seo_context(request):
+    """Build canonical, WebPage, and BreadcrumbList JSON-LD for the Workspace Sign-In page."""
+    home_url = build_canonical_url(request, reverse("landing"))
+    page_url = build_canonical_url(request, reverse("accounts:login"))
+    og_image_url = build_static_absolute_url(request, "img/teachermitra-og.png")
+    description = (
+        "Sign in to your TeacherMitra Education CRM workspace for student enquiries, counselling "
+        "follow-ups, university admissions, referral partners, and bilingual assessment reports."
+    )
+    graph = [
+        {
+            "@type": "WebPage",
+            "@id": f"{page_url}#webpage",
+            "url": page_url,
+            "name": "Sign in — TeacherMitra Education CRM",
+            "description": description,
+            "inLanguage": "en",
+            "isPartOf": {"@id": f"{home_url}#website"},
+        },
+        {
+            "@type": "BreadcrumbList",
+            "@id": f"{page_url}#breadcrumb",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": home_url},
+                {"@type": "ListItem", "position": 2, "name": "Sign in", "item": page_url},
+            ],
+        },
+    ]
+    return {
+        "canonical_url": page_url,
+        "og_image_url": og_image_url,
+        "seo_description": description,
         "seo_json_ld": safe_json_ld({"@context": "https://schema.org", "@graph": graph}),
     }

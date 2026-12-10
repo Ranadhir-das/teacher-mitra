@@ -17,7 +17,7 @@
 
 <section class="panel detail-panel">
     {% if employee.profile_photo %}
-        <img class="profile-photo" src="{{ employee.profile_photo.url }}" alt="Profile photo of {{ employee.name }}">
+        <img class="profile-photo" src="{{ employee.profile_photo.url }}" alt="Profile photo of {{ employee.name }}" width="96" height="96" loading="lazy" decoding="async">
     {% endif %}
 
     <dl class="row">
@@ -60,7 +60,7 @@
 
     {% if can_edit and employee.pk != user.pk %}
     <div class="border-top pt-4 mt-4">
-        <h5 class="fw-semibold mb-3">Account Actions</h5>
+        <h2 class="h5 fw-semibold mb-3">Account Actions</h2>
         <div class="d-flex flex-wrap gap-2">
             {% if can_delete %}<a class="btn btn-outline-danger" href="{% url 'accounts:employee-delete' employee.pk %}">Delete employee</a>{% endif %}
             {% if can_reset_password %}

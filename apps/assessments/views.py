@@ -262,11 +262,13 @@ def assessment_detail(request, reference):
         latest_sheet = sheets.first()
         crops = _get_latest_crops_queryset(assessment)
         reports = assessment.reports.all().order_by("-version")
+        latest_report = reports.first()
     else:
         sheets = assessment.sheets.none()
         latest_sheet = None
         crops = assessment.crops.none()
         reports = assessment.reports.none()
+        latest_report = None
 
     audit_events = assessment.audit_events.all().order_by("-created_at")[:15]
     latest_questionnaire = assessment.questionnaires.first()
@@ -288,6 +290,7 @@ def assessment_detail(request, reference):
             "sheets": sheets,
             "crops": crops,
             "reports": reports,
+            "latest_report": latest_report,
             "audit_events": audit_events,
             "latest_questionnaire": latest_questionnaire,
             "questionnaires": questionnaires,

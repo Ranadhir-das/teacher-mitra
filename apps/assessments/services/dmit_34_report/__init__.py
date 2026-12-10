@@ -54,7 +54,7 @@ def generate_dmit_34_html_report(
 <html lang="{ctx['lang']}">
 <head>
 <meta charset="utf-8"/>
-<title>{escape(ctx['brand_name'])} 34-Page Report — {escape(ctx['student_ref'])}</title>
+<title>{escape(ctx['brand_name'])} Assessment Report — {escape(ctx['student_ref'])}</title>
 <style>
 {stylesheet}
 </style>
@@ -120,9 +120,9 @@ def generate_dmit_34_pdf_report(
     doc.set_toc(toc_list)
 
     title_str = (
-        f"টিচারমিত্র ৩৪-পৃষ্ঠা মূল্যায়ন প্রতিবেদন - {assessment.student_name} ({assessment.reference})"
+        f"টিচারমিত্র মূল্যায়ন প্রতিবেদন - {assessment.student_name} ({assessment.reference})"
         if is_bn
-        else f"TeacherMitra 34-Page Comprehensive Report - {assessment.student_name} ({assessment.reference})"
+        else f"TeacherMitra Assessment Report - {assessment.student_name} ({assessment.reference})"
     )
     doc.set_metadata({
         "title": title_str,
