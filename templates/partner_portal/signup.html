@@ -22,24 +22,42 @@
           <span class="brand-subtitle">Partner Network</span>
         </span>
       </a>
-      <a class="text-link small" href="{% url 'landing' %}">&larr; Back to home</a>
+      <div class="d-flex align-items-center gap-3">
+        <a class="text-link small" href="{% url 'accounts:login' %}">Sign in</a>
+        <a class="text-link small" href="{% url 'landing' %}">&larr; Back to home</a>
+      </div>
     </div>
 
-    <span class="eyebrow">GROW WITH US</span>
-    <h1 id="signup-heading">Become a partner.</h1>
-    <p class="text-secondary">Connect students with their next opportunity. Register below; sign in after registration to complete your onboarding. Full partner features unlock after approval.</p>
+    <div class="signup-hero mb-4">
+      <span class="eyebrow">GROW WITH US</span>
+      <h1 id="signup-heading">Become a partner.</h1>
+      <p class="text-secondary mb-3">Connect students with trusted counselling and university admissions. Create your partner account below, then sign in to finish KYC onboarding.</p>
 
+      <ol class="signup-steps" aria-label="Partner onboarding steps">
+        <li><span class="signup-step-num" aria-hidden="true">1</span><span>Register account</span></li>
+        <li><span class="signup-step-num" aria-hidden="true">2</span><span>Complete KYC &amp; docs</span></li>
+        <li><span class="signup-step-num" aria-hidden="true">3</span><span>Admin verification</span></li>
+        <li><span class="signup-step-num" aria-hidden="true">4</span><span>Start referring</span></li>
+      </ol>
+    </div>
+
+    <h2 class="h5 fw-bold mb-3">Partner registration details</h2>
     <form method="post">
       {% csrf_token %}
-      {{ form.non_field_errors }}
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
       <div class="lead-form-grid">
         {% for field in form %}{% include 'partners/field.html' %}{% endfor %}
       </div>
-      <button class="btn btn-primary" type="submit">Submit registration</button>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-2 pt-3 border-top">
+        <span class="small text-secondary">Private KYC storage &middot; Free to register &middot; Approval within 1–2 business days</span>
+        <button class="btn btn-primary px-4" type="submit">Submit registration</button>
+      </div>
     </form>
 
-    <p class="mt-4 mb-0">
-      Already registered? <a href="{% url 'accounts:login' %}">Sign in</a>
+    <p class="mt-4 mb-0 small text-secondary">
+      Already registered? <a href="{% url 'accounts:login' %}" class="fw-semibold">Sign in to Partner Portal</a>
       <span class="text-muted mx-2" aria-hidden="true">&middot;</span>
       <a href="{% url 'landing' %}#faq">Read FAQ</a>
     </p>

@@ -200,3 +200,191 @@ class OnboardingTests(TransactionTestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
         self.assertEqual(self.api.get(reverse("partner-api:leads")).status_code, 200)
+
+    def test_upload_advances_status_download_link_and_readable_labels(self):
+        self.assertEqual(self.partner.status, "REGISTERED")
+        doc = onboarding.upload_document(self.user, "CANCELLED_CHEQUE", self.file(name="cheque.pdf"))
+        self.partner.refresh_from_db()
+        self.assertEqual(self.partner.status, "ONBOARDING")
+        self.assertTrue(
+            self.partner.onboarding_history.filter(action="DOCUMENT_UPLOADED", new_status="ONBOARDING").exists()
+        )
+
+        # Limited dashboard shows human-readable labels, never raw DB keys/enum codes
+        self.client.force_login(self.user)
+        limited_resp = self.client.get(reverse("partner-portal:dashboard"))
+        self.assertEqual(limited_resp.status_code, 200)
+        self.assertContains(limited_resp, "badge-status")
+        self.assertContains(limited_resp, "PAN / GST Number")
+        self.assertNotContains(limited_resp, "tax_identifier")
+        self.assertNotContains(limited_resp, "ID_ADDRESS_PROOF")
+
+        # Onboarding page exposes download link for partner's uploaded file
+        onb_resp = self.client.get(reverse("partner-portal:onboarding"))
+        self.assertEqual(onb_resp.status_code, 200)
+        file_url = reverse("partner-portal:onboarding-file", args=[doc.pk])
+        self.assertContains(onb_resp, file_url)
+        dl_resp = self.client.get(file_url)
+        self.assertEqual(dl_resp.status_code, 200)
+        dl_resp.close()
+
+    def test_fingerprint_assessment_blocked_by_default_and_cannot_self_enable(self):
+        from apps.assessments.permissions import (
+            can_use_fingerprint_assessments,
+            can_record_consent,
+            get_user_centres,
+            visible_assessments,
+        )
+
+        # Unapproved partner cannot be granted Fingerprint Assessment access by admin
+        with self.assertRaises(ValidationError):
+            services.set_fingerprint_assessment_access(self.admin, self.partner.pk, True)
+
+        # Complete & approve partner WITHOUT enabling Fingerprint Assessment
+        self.complete()
+        self.verify()
+        onboarding.review_onboarding(self.admin, self.partner.pk, "approve")
+        self.partner.refresh_from_db()
+        self.assertEqual(self.partner.status, "ACTIVE")
+        self.assertFalse(self.partner.fingerprint_assessment_enabled)
+
+        # Strict backend permission enforcement
+        self.assertFalse(can_use_fingerprint_assessments(self.user))
+        self.assertFalse(can_record_consent(self.user))
+        self.assertEqual(get_user_centres(self.user).count(), 0)
+        self.assertEqual(visible_assessments(self.user).count(), 0)
+
+        # Strict HTTP/middleware enforcement
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("assessments:dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("assessments:create")).status_code, 403)
+
+        # Partner portal hides Fingerprint Assessment navigation & spotlight when not enabled
+        dash_resp = self.client.get(reverse("partner-portal:dashboard"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertNotContains(dash_resp, reverse("assessments:dashboard"))
+        self.assertNotContains(dash_resp, "Fingerprint Assessment Centre")
+
+        # Partner cannot self-grant via profile form or API
+        self.client.post(
+            reverse("partner-portal:profile"),
+            {
+                "contact_person": self.partner.contact_person,
+                "phone": self.partner.phone,
+                "alternate_phone": "",
+                "address": self.partner.address,
+                "city": self.partner.city,
+                "state": self.partner.state,
+                "pincode": self.partner.pincode,
+                "fingerprint_assessment_enabled": "on",
+            },
+        )
+        self.partner.refresh_from_db()
+        self.assertFalse(self.partner.fingerprint_assessment_enabled)
+
+        api_patch = self.api.patch(
+            reverse("partner-api:profile"),
+            {"fingerprint_assessment_enabled": True, "city": "Kolkata"},
+            format="json",
+        )
+        self.assertEqual(api_patch.status_code, 400)
+        self.partner.refresh_from_db()
+        self.assertFalse(self.partner.fingerprint_assessment_enabled)
+
+    def test_admin_enable_fingerprint_assessment_provisions_centre_and_revocation_blocks(self):
+        from apps.assessments.models import Assessment, AssessmentCentre
+        from apps.assessments.permissions import can_use_fingerprint_assessments, get_user_centres
+
+        self.complete()
+        self.verify()
+
+        # Approve AND authorize Fingerprint Assessment in one atomic admin decision
+        onboarding.review_onboarding(
+            self.admin,
+            self.partner.pk,
+            "approve",
+            feedback="Approved as biometric partner centre.",
+            enable_fingerprint_assessment=True,
+        )
+        self.partner.refresh_from_db()
+        self.assertEqual(self.partner.status, "ACTIVE")
+        self.assertTrue(self.partner.fingerprint_assessment_enabled)
+        self.assertTrue(can_use_fingerprint_assessments(self.user))
+
+        # Auto-provisioned isolated AssessmentCentre exists
+        centres = list(get_user_centres(self.user))
+        self.assertEqual(len(centres), 1)
+        centre = centres[0]
+        self.assertEqual(centre.partner_id, self.partner.pk)
+        self.assertTrue(centre.is_active)
+
+        # Authorized partner sees Fingerprint Assessments in Partner Portal & stays inside partner shell
+        self.client.force_login(self.user)
+        dash_resp = self.client.get(reverse("partner-portal:dashboard"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, reverse("assessments:dashboard"))
+        self.assertContains(dash_resp, "Fingerprint Assessment Centre")
+
+        assess_resp = self.client.get(reverse("assessments:dashboard"))
+        self.assertEqual(assess_resp.status_code, 200)
+        self.assertContains(assess_resp, "Partner Portal")
+        self.assertNotContains(assess_resp, reverse("accounts:employee-list"))
+
+        # Authorized partner can register a student at their centre
+        create_resp = self.client.post(
+            reverse("assessments:create"),
+            {
+                "student_name": "Aarav Sen",
+                "date_of_birth": "2010-05-14",
+                "gender": "MALE",
+                "guardian_name": "Sunita Sen",
+                "assessment_date": "2026-12-10",
+                "centre": centre.pk,
+                "record_consent": "on",
+            },
+        )
+        self.assertEqual(create_resp.status_code, 302)
+        assessment = Assessment.objects.get(student_name="Aarav Sen")
+        self.assertEqual(assessment.centre_id, centre.pk)
+
+        # A second approved partner WITHOUT fingerprint access is strictly blocked
+        other = services.register_partner(
+            {"business_name": "Other Partner", "contact_person": "Riya", "email": "otherfp@example.com", "phone": "9876543222"},
+            PASSWORD,
+        )
+        other.status = Partner.Status.ACTIVE
+        other.save(update_fields=["status"])
+        self.client.force_login(other.user)
+        self.assertEqual(self.client.get(reverse("assessments:dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("assessments:detail", args=[assessment.reference])).status_code, 403)
+
+        # Admin filter works accurately
+        self.client.force_login(self.admin)
+        enabled_list = self.client.get(reverse("partners:list") + "?fingerprint_access=enabled")
+        self.assertContains(enabled_list, self.partner.business_name)
+        self.assertNotContains(enabled_list, other.business_name)
+
+        # Admin revokes Fingerprint Assessment access -> immediately blocks partner
+        revoke_resp = self.client.post(
+            reverse("partners:fingerprint-access", args=[self.partner.pk]),
+            {"enabled": "false"},
+        )
+        self.assertEqual(revoke_resp.status_code, 302)
+        self.partner.refresh_from_db()
+        self.assertFalse(self.partner.fingerprint_assessment_enabled)
+
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("assessments:dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("assessments:detail", args=[assessment.reference])).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("partner-portal:dashboard")), "Fingerprint Assessment Centre")
+
+        # Re-enabling reuses the existing AssessmentCentre without duplicating
+        self.client.force_login(self.admin)
+        enable_resp = self.client.post(
+            reverse("partners:fingerprint-access", args=[self.partner.pk]),
+            {"enabled": "true"},
+        )
+        self.assertEqual(enable_resp.status_code, 302)
+        self.assertEqual(AssessmentCentre.objects.filter(partner=self.partner).count(), 1)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("assessments:dashboard")).status_code, 200)

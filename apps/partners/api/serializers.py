@@ -49,7 +49,7 @@ class PublicProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Partner
-        fields = ("partner_code", *PROFILE_FIELDS, "partner_type_display")
+        fields = ("partner_code", *PROFILE_FIELDS, "partner_type_display", "fingerprint_assessment_enabled")
         read_only_fields = fields
 
 

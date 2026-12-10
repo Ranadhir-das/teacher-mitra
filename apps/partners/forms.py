@@ -19,9 +19,16 @@ class PartnerForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if "fingerprint_assessment_enabled" in self.fields:
+            self.fields["fingerprint_assessment_enabled"].label = "Allow Fingerprint Assessment module"
+            self.fields["fingerprint_assessment_enabled"].help_text = (
+                "Only approved (Active) partners with this enabled can use Fingerprint Assessments. "
+                "Enabling automatically provisions their isolated Assessment Centre."
+            )
         if not self.instance.pk:
-            self.fields["status"].choices = [("REGISTERED", "Registered") ]
+            self.fields["status"].choices = [("REGISTERED", "Registered")]
             self.initial["status"] = "REGISTERED"
+            self.fields.pop("fingerprint_assessment_enabled", None)
         if self.instance.pk:
             for field in ("create_login", "login_email", "password", "password_confirm"):
                 self.fields.pop(field)
@@ -41,7 +48,7 @@ class PartnerForm(forms.ModelForm):
             ("Partner information", ("business_name", "partner_type", "contact_person", "email", "phone", "alternate_phone")),
             ("Address", ("address", "city", "state", "pincode")),
             ("Login account", ("create_login", "login_email", "password", "password_confirm")),
-            ("Status & internal notes", ("status", "notes")),
+            ("Status, module access & internal notes", ("status", "fingerprint_assessment_enabled", "notes")),
         ]
         return [(name, [self[f] for f in fields if f in self.fields]) for name, fields in groups if any(f in self.fields for f in fields)]
 
@@ -97,9 +104,14 @@ class SubmissionForm(EducationFormMixin, forms.ModelForm):
 
 
 class PartnerFilterForm(forms.Form):
-    search = forms.CharField(required=False, max_length=200)
+    search = forms.CharField(required=False, max_length=200, widget=forms.TextInput(attrs={"placeholder": "Code, business, contact, phone, email"}))
     status = forms.ChoiceField(choices=[("", "All statuses"), *Partner.Status.choices], required=False)
     partner_type = forms.ChoiceField(choices=[("", "All types"), *Partner.Type.choices], required=False)
+    fingerprint_access = forms.ChoiceField(
+        choices=[("", "All assessment access"), ("enabled", "Fingerprint enabled"), ("disabled", "Not enabled")],
+        required=False,
+        label="Fingerprint Assessment",
+    )
     sort = forms.ChoiceField(choices=[("newest", "Newest"), ("oldest", "Oldest"), ("name", "Business name"), ("leads", "Most leads")], required=False)
 
 
@@ -110,12 +122,25 @@ class PortalLeadFilterForm(forms.Form):
 
 
 class PartnerSignupForm(forms.ModelForm):
-    password = forms.CharField(strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), help_text="Use at least 8 characters; avoid common or entirely numeric passwords.")
-    password_confirm = forms.CharField(strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}), label="Confirm password")
+    password = forms.CharField(strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password", "placeholder": "Create a strong password (8+ characters)"}), help_text="Use at least 8 characters; avoid common or entirely numeric passwords.")
+    password_confirm = forms.CharField(strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password", "placeholder": "Re-enter your password"}), label="Confirm password")
 
     class Meta:
         model = Partner
         fields = SIGNUP_FIELDS
+        labels = {
+            "business_name": "Business / Organization Name",
+            "contact_person": "Contact Person Full Name",
+            "partner_type": "Partner Type",
+        }
+        widgets = {
+            "business_name": forms.TextInput(attrs={"autocomplete": "organization", "placeholder": "e.g. Bright Future Counselling"}),
+            "contact_person": forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Your full name"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@organization.com"}),
+            "phone": forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel", "placeholder": "+91 98XXXXXXXX"}),
+            "city": forms.TextInput(attrs={"autocomplete": "address-level2", "placeholder": "City"}),
+            "state": forms.TextInput(attrs={"autocomplete": "address-level1", "placeholder": "State"}),
+        }
 
     def clean_email(self):
         from apps.accounts.models import User

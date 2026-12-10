@@ -52,6 +52,11 @@ class Partner(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="partner_reviews")
+    fingerprint_assessment_enabled = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="Allow this approved partner to access and use the Fingerprint Assessment module.",
+    )
     notes = models.TextField(blank=True, help_text="Internal notes. Never shared with the partner.")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_partners")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

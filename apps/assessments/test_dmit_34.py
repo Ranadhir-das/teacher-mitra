@@ -129,6 +129,7 @@ class Dmit34IllustratedReportTests(TestCase):
             user=cls.partner_user_a,
             created_by=cls.admin,
             status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
         )
         cls.centre_a = AssessmentCentre.objects.create(
             name="TeacherMitra Kolkata Hub",
@@ -153,6 +154,7 @@ class Dmit34IllustratedReportTests(TestCase):
             user=cls.partner_user_b,
             created_by=cls.admin,
             status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
         )
         cls.centre_b = AssessmentCentre.objects.create(
             name="TeacherMitra Durgapur Hub",

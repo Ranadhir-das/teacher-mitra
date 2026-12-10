@@ -10,7 +10,7 @@ from .models import Partner, PartnerOnboardingHistory, generate_partner_code
 from .permissions import can_manage_partners, current_partner
 from .statuses import public_status
 
-PARTNER_FIELDS = ("business_name", "contact_person", "email", "phone", "alternate_phone", "partner_type", "address", "city", "state", "pincode", "status", "notes")
+PARTNER_FIELDS = ("business_name", "contact_person", "email", "phone", "alternate_phone", "partner_type", "address", "city", "state", "pincode", "status", "fingerprint_assessment_enabled", "notes")
 PROFILE_FIELDS = ("business_name", "contact_person", "email", "phone", "alternate_phone", "address", "city", "state", "pincode")
 SUBMISSION_FIELDS = ("full_name", "phone", "alternate_phone", "email", "date_of_birth", "gender", "highest_qualification", "passing_year",
     "percentage_or_cgpa", "specialization", "desired_course", "preferred_university", "preferred_study_mode", "location_preference", "partner_submitted_notes", "selected_country", "selected_university", "selected_course")
@@ -47,13 +47,38 @@ def _create_login(partner, email, password):
     return user
 
 
+def ensure_partner_assessment_centre(partner):
+    """Ensure an approved partner authorized for Fingerprint Assessments has a linked active centre."""
+    from apps.assessments.models import AssessmentCentre
+
+    centre = partner.assessment_centres.filter(is_active=True).first()
+    if centre:
+        return centre
+    inactive = partner.assessment_centres.first()
+    if inactive:
+        inactive.is_active = True
+        inactive.save(update_fields=["is_active", "updated_at"])
+        return inactive
+    return AssessmentCentre.objects.create(
+        name=partner.business_name,
+        partner=partner,
+        contact_person=partner.contact_person,
+        email=partner.email,
+        phone=partner.phone,
+        address=partner.address,
+        city=partner.city,
+        state=partner.state,
+        is_active=True,
+    )
+
+
 @transaction.atomic
 def create_partner(actor, data, *, create_login=False, login_email="", password=""):
     require_manager(actor)
     check_fields(data, (*PARTNER_FIELDS, "partner_code"))
     if data.get("status", "REGISTERED") not in ("PENDING", "REGISTERED"):
         raise ValidationError("New partners must complete onboarding before approval.")
-    data = {**data, "status": "REGISTERED"}
+    data = {**data, "status": "REGISTERED", "fingerprint_assessment_enabled": False}
     partner = Partner(**data, created_by=actor)
     generated = not data.get("partner_code")
     for attempt in range(5):
@@ -80,21 +105,69 @@ def update_partner(actor, pk, data):
     check_fields(data, PARTNER_FIELDS)
     partner = Partner.objects.select_for_update().get(pk=pk)
     previous_status = partner.status
+    previous_fp = partner.fingerprint_assessment_enabled
     restoring = (previous_status in ("SUSPENDED", "INACTIVE") and data.get("status") == "ACTIVE"
         and partner.onboarding_history.filter(previous_status="ACTIVE", action="STATUS_CHANGED").exists())
     if "status" in data and data["status"] != previous_status and data["status"] not in ("SUSPENDED", "INACTIVE") and not restoring:
         raise ValidationError("Use the onboarding review workflow to grant or restore approval.")
     if previous_status == "SUBMITTED" and set(data) - {"status", "notes"}:
         raise ValidationError("Request changes before editing a submitted registration.")
+    target_status = data.get("status", previous_status)
+    if data.get("fingerprint_assessment_enabled") and target_status != Partner.Status.ACTIVE:
+        raise ValidationError({"fingerprint_assessment_enabled": "Only approved (Active) partners can be enabled for Fingerprint Assessments."})
     for field, value in data.items():
         setattr(partner, field, value)
     partner.full_clean()
     partner.save()
+    if partner.fingerprint_assessment_enabled and partner.status == Partner.Status.ACTIVE:
+        ensure_partner_assessment_centre(partner)
+    if partner.fingerprint_assessment_enabled != previous_fp:
+        PartnerOnboardingHistory.objects.create(
+            partner=partner,
+            actor=actor,
+            action="FINGERPRINT_ENABLED" if partner.fingerprint_assessment_enabled else "FINGERPRINT_DISABLED",
+            previous_status=previous_status,
+            new_status=partner.status,
+            note="Fingerprint Assessment module access updated by administrator.",
+        )
     if partner.status != previous_status:
         PartnerOnboardingHistory.objects.create(partner=partner, actor=actor, action="STATUS_CHANGED", previous_status=previous_status, new_status=partner.status)
     if partner.status != previous_status and partner.user_id:
         active = partner.status == Partner.Status.ACTIVE
         User.objects.filter(pk=partner.user_id).update(is_active=active, account_status=User.Status.ACTIVE if active else User.Status.INACTIVE)
+    return partner
+
+
+@transaction.atomic
+def set_fingerprint_assessment_access(actor, pk, enabled):
+    """Explicit admin toggle granting or revoking Fingerprint Assessment module access for a partner."""
+    from django.shortcuts import get_object_or_404
+
+    require_manager(actor)
+    partner = get_object_or_404(Partner.objects.select_for_update(), pk=pk)
+    enabled_bool = bool(enabled)
+    if enabled_bool and partner.status != Partner.Status.ACTIVE:
+        raise ValidationError("Approve and activate this partner before enabling Fingerprint Assessment access.")
+    if partner.fingerprint_assessment_enabled == enabled_bool:
+        if enabled_bool:
+            ensure_partner_assessment_centre(partner)
+        return partner
+    partner.fingerprint_assessment_enabled = enabled_bool
+    partner.save(update_fields=["fingerprint_assessment_enabled", "updated_at"])
+    centre = ensure_partner_assessment_centre(partner) if enabled_bool else None
+    note = (
+        f"Enabled Fingerprint Assessment access (Centre: {centre.code})."
+        if enabled_bool and centre
+        else "Revoked Fingerprint Assessment access."
+    )
+    PartnerOnboardingHistory.objects.create(
+        partner=partner,
+        actor=actor,
+        action="FINGERPRINT_ENABLED" if enabled_bool else "FINGERPRINT_DISABLED",
+        previous_status=partner.status,
+        new_status=partner.status,
+        note=note,
+    )
     return partner
 
 

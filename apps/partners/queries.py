@@ -15,6 +15,11 @@ def partner_list(queryset, params):
     for key in ("status", "partner_type"):
         if data.get(key):
             queryset = queryset.filter(**{key: data[key]})
+    fp_filter = data.get("fingerprint_access")
+    if fp_filter == "enabled":
+        queryset = queryset.filter(fingerprint_assessment_enabled=True)
+    elif fp_filter == "disabled":
+        queryset = queryset.filter(fingerprint_assessment_enabled=False)
     ordering = {"newest": "-created_at", "oldest": "created_at", "name": "business_name", "leads": "-total_leads"}
     return queryset.order_by(ordering.get(data.get("sort"), "-created_at"), "-pk"), form
 

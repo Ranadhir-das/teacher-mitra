@@ -9,11 +9,36 @@ from apps.documents.models import Document
 from apps.documents.services import attach, record
 from .models import Partner, PartnerOnboardingHistory
 from .permissions import onboarding_partner, can_manage_partners
-from .services import check_fields, require_manager
+from .services import check_fields, require_manager, ensure_partner_assessment_centre
 
 FIELDS = ("business_name", "contact_person", "email", "phone", "alternate_phone", "partner_type", "address", "city", "state", "pincode", "tax_type", "tax_identifier", "tax_explanation")
 EDITABLE_STATUSES = ("REGISTERED", "ONBOARDING", "CHANGES_REQUIRED")
 DOCUMENT_TYPES = ("CANCELLED_CHEQUE", "TAX_DOCUMENT", "ID_ADDRESS_PROOF", "BUSINESS_PROOF", "OTHER")
+FIELD_LABELS = {
+    "business_name": "Business / Organization Name",
+    "contact_person": "Contact Person",
+    "email": "Business Email",
+    "phone": "Primary Phone",
+    "address": "Street Address",
+    "city": "City",
+    "state": "State",
+    "pincode": "PIN / Postal Code",
+    "tax_type": "Tax Registration Type (PAN / GST)",
+    "tax_identifier": "PAN / GST Number",
+    "tax_explanation": "Tax Non-Applicability Reason",
+}
+ACTION_LABELS = {
+    "REGISTERED": "Registered",
+    "DRAFT_SAVED": "Draft Saved",
+    "DOCUMENT_UPLOADED": "Document Uploaded",
+    "SUBMITTED": "Submitted for Review",
+    "APPROVE": "Approved",
+    "CHANGES": "Changes Requested",
+    "REJECT": "Rejected",
+    "STATUS_CHANGED": "Status Changed",
+    "FINGERPRINT_ENABLED": "Fingerprint Assessment Enabled",
+    "FINGERPRINT_DISABLED": "Fingerprint Assessment Disabled",
+}
 
 
 def progress(partner):
@@ -28,13 +53,25 @@ def progress(partner):
     types = list(dict.fromkeys(types + list(getattr(settings, "PARTNER_REQUIRED_DOCUMENT_TYPES", []))))
     documents = {doc.document_type: doc for doc in partner.onboarding_documents.filter(deleted_at__isnull=True)}
     missing_documents = [kind for kind in types if kind not in documents or not documents[kind].file or documents[kind].status not in ("SUBMITTED", "VERIFIED")]
-    verified = all(kind in documents and documents[kind].status == "VERIFIED" for kind in types)
+    verified_count = sum(1 for kind in types if kind in documents and documents[kind].status == "VERIFIED")
+    verified = verified_count == len(types)
     total = len(required) + len(types)
     completed = total - len(missing_fields) - len(missing_documents)
     labels = dict(Document.Type.choices)
-    return {"percent": round(completed * 100 / total), "complete": completed == total,
-        "missing_fields": missing_fields, "missing_documents": missing_documents, "verified": verified,
-        "requirements": [{"code": kind, "label": labels.get(kind, kind), "document": documents.get(kind)} for kind in types]}
+    return {
+        "percent": round(completed * 100 / total),
+        "complete": completed == total,
+        "profile_complete": len(missing_fields) == 0,
+        "documents_complete": len(missing_documents) == 0,
+        "missing_fields": missing_fields,
+        "missing_field_labels": [FIELD_LABELS.get(f, f.replace("_", " ").title()) for f in missing_fields],
+        "missing_documents": missing_documents,
+        "missing_document_labels": [labels.get(kind, kind.replace("_", " ").title()) for kind in missing_documents],
+        "verified": verified,
+        "verified_count": verified_count,
+        "required_doc_count": len(types),
+        "requirements": [{"code": kind, "label": labels.get(kind, kind), "document": documents.get(kind)} for kind in types],
+    }
 
 
 def event(partner, actor, action, previous, note=""):
@@ -90,6 +127,10 @@ def upload_document(actor, kind, upload):
             stored = document.file.name
             document.save()
             record(document, actor, "UPLOADED", previous, filename=document.original_name, size=document.size)
+            if partner.status == "REGISTERED":
+                partner.status = "ONBOARDING"
+                partner.save(update_fields=["status", "updated_at"])
+                event(partner, actor, "DOCUMENT_UPLOADED", "REGISTERED", f"Uploaded {document.get_document_type_display()}.")
             if old_file:
                 transaction.on_commit(lambda: document.file.storage.delete(old_file), robust=True)
             return document
@@ -139,7 +180,7 @@ def review_document(actor, pk, decision, reason=""):
 
 
 @transaction.atomic
-def review_onboarding(actor, pk, decision, feedback=""):
+def review_onboarding(actor, pk, decision, feedback="", enable_fingerprint_assessment=False):
     require_manager(actor)
     partner = get_object_or_404(Partner.objects.select_for_update(), pk=pk)
     if partner.status != "SUBMITTED":
@@ -156,9 +197,17 @@ def review_onboarding(actor, pk, decision, feedback=""):
     partner.review_feedback = feedback.strip()
     partner.reviewed_by = actor
     partner.reviewed_at = timezone.now()
+    fp_enabled_now = bool(decision == "approve" and enable_fingerprint_assessment)
+    if fp_enabled_now:
+        partner.fingerprint_assessment_enabled = True
     partner.save()
     # Rejected applicants can still log in to see the decision, but never access leads.
-    event(partner, actor, decision.upper(), previous, feedback.strip())
+    note_text = feedback.strip()
+    if fp_enabled_now:
+        centre = ensure_partner_assessment_centre(partner)
+        fp_note = f"Fingerprint Assessment access enabled (Centre: {centre.code})."
+        note_text = f"{note_text} {fp_note}".strip()
+    event(partner, actor, decision.upper(), previous, note_text)
     return partner
 
 

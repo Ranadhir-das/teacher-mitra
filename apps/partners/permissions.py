@@ -16,7 +16,7 @@ def current_partner(user, *, for_update=False):
     queryset = Partner.objects.select_for_update() if for_update else Partner.objects.all()
     partner = queryset.filter(user_id=user.pk, status=Partner.Status.ACTIVE).first()
     if not partner:
-        raise PermissionDenied("Your partner account is not active. Contact Aspiring Life Partners.")
+        raise PermissionDenied("Your partner account is not active. Contact TeacherMitra support.")
     return partner
 
 

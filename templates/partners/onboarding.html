@@ -1,3 +1,240 @@
-{% extends 'base.html' %}{% block title %}Partner review{% endblock %}{% block content %}<a href="{% url 'partners:list' %}?status=SUBMITTED">Approval queue</a><div class="page-heading"><div><h1>&#x1F4CB; {{ partner.business_name }}</h1><p>{{ partner.partner_code }} &middot; {{ partner.get_status_display }} &middot; {{ progress.percent }}% complete</p></div></div><section class="panel mb-4"><h2>Submitted information</h2><dl class="detail-grid">{% for field in profile_form %}<div><dt>{{ field.label }}</dt><dd>{{ field.value|default:'Not provided' }}</dd></div>{% endfor %}</dl></section>
-<section class="panel mb-4"><h2>Document review</h2><ul>{% for item in progress.requirements %}<li>{{ item.label }}: {% if item.document %}{{ item.document.get_status_display }}{% else %}Missing{% endif %}</li>{% endfor %}</ul>{% for document in documents %}<article class="border-top py-3"><a href="{% url 'partners:document-file' document.pk %}">{{ document.get_document_type_display }} &middot; {{ document.original_name }}</a><span class="soft-badge ms-2">{{ document.get_status_display }}</span><p>{{ document.rejection_reason }}</p>{% if partner.status == 'SUBMITTED' %}<form method="post" action="{% url 'partners:document-review' document.pk %}">{% csrf_token %}<div class="field-row"><label for="reason-{{ document.pk }}">Reason (required to reject)</label><input id="reason-{{ document.pk }}" name="reason" maxlength="5000"></div><button class="btn btn-success" name="decision" value="verify">Verify document</button> <button class="btn btn-outline-danger" name="decision" value="reject">Reject document</button></form>{% endif %}</article>{% empty %}<p>No documents uploaded.</p>{% endfor %}</section>
-<section class="panel mb-4"><h2>Approval decision</h2><p>Approval requires a complete profile and verification of all required documents.</p>{% if partner.status == 'SUBMITTED' %}<form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% include 'partners/field.html' %}{% endfor %}<button class="btn btn-primary" type="submit">Save decision</button></form>{% else %}<p>{{ partner.review_feedback|default:'Awaiting submission or already reviewed.' }}</p>{% endif %}</section><section class="panel"><h2>Onboarding history</h2><div class="timeline">{% for item in history %}<article><strong>{{ item.action }}</strong><small>{{ item.actor.name }} &middot; {{ item.created_at }}</small><p>{{ item.note }}</p></article>{% empty %}<p>No history yet.</p>{% endfor %}</div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Partner review &middot; {{ partner.business_name }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'partners:list' %}">Partners</a>
+  <span class="text-secondary mx-1">/</span>
+  <a href="{% url 'partners:list' %}?status=SUBMITTED">Approval queue</a>
+  <span class="text-secondary mx-1">/</span>
+  <span>{{ partner.partner_code }}</span>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">ONBOARDING REVIEW &middot; {{ partner.partner_code }}</span>
+    <h1>{{ partner.business_name }}</h1>
+    <p>{{ partner.get_partner_type_display }} &middot; {{ progress.percent }}% complete{% if partner.submitted_at %} &middot; Submitted {{ partner.submitted_at|date:'d M Y, H:i' }}{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'partners:detail' partner.pk %}">Partner overview</a>
+  </div>
+</div>
+
+{# ── Readiness KPI Strip ── #}
+<div class="admin-onb-strip mb-4">
+  <div class="admin-onb-stat">
+    <span class="small text-secondary">Profile details</span>
+    <strong>{% if progress.profile_complete %}Complete{% else %}{{ progress.missing_fields|length }} missing{% endif %}</strong>
+  </div>
+  <div class="admin-onb-stat">
+    <span class="small text-secondary">Documents verified</span>
+    <strong>{{ progress.verified_count }} / {{ progress.required_doc_count }}</strong>
+  </div>
+  <div class="admin-onb-stat">
+    <span class="small text-secondary">Approval readiness</span>
+    <strong>{% if progress.complete and progress.verified %}Ready to approve{% elif partner.status == 'ACTIVE' %}Approved{% else %}Verification needed{% endif %}</strong>
+  </div>
+  <div class="admin-onb-stat">
+    <span class="small text-secondary">Fingerprint Assessment</span>
+    <strong>{% if partner.fingerprint_assessment_enabled %}Enabled{% else %}Not enabled{% endif %}</strong>
+  </div>
+</div>
+
+<div class="admin-onb-grid">
+  {# ── Left Column: Profile + Document Verification ── #}
+  <div class="admin-onb-main">
+    <section class="panel mb-4">
+      <div class="onb-section-head mb-3">
+        <h2 class="mb-0">Submitted business &amp; tax profile</h2>
+        {% if progress.profile_complete %}
+        <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Complete</span>
+        {% else %}
+        <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>Incomplete</span>
+        {% endif %}
+      </div>
+      <dl class="detail-grid">
+        <div><dt>Business / Organization</dt><dd>{{ partner.business_name }}</dd></div>
+        <div><dt>Partner type</dt><dd>{{ partner.get_partner_type_display }}</dd></div>
+        <div><dt>Contact person</dt><dd>{{ partner.contact_person }}</dd></div>
+        <div><dt>Email</dt><dd>{{ partner.email }}</dd></div>
+        <div><dt>Primary phone</dt><dd>{{ partner.phone }}</dd></div>
+        <div><dt>Alternate phone</dt><dd>{{ partner.alternate_phone|default:'Not provided' }}</dd></div>
+        <div class="full-width"><dt>Address</dt><dd>{% if partner.address or partner.city %}{{ partner.address|default:''|linebreaksbr }}<br>{{ partner.city }} {{ partner.state }} {{ partner.pincode }}{% else %}Not provided{% endif %}</dd></div>
+        <div><dt>Tax registration</dt><dd>{{ partner.get_tax_type_display|default:'Not provided' }}</dd></div>
+        {% if partner.tax_type == 'NOT_APPLICABLE' %}
+        <div><dt>Non-applicability reason</dt><dd>{{ partner.tax_explanation|default:'Not provided'|linebreaksbr }}</dd></div>
+        {% else %}
+        <div><dt>PAN / GST identifier</dt><dd class="font-monospace">{{ partner.tax_identifier|default:'Not provided' }}</dd></div>
+        {% endif %}
+      </dl>
+    </section>
+
+    <section class="panel mb-4">
+      <div class="onb-section-head mb-3">
+        <div>
+          <h2 class="mb-1">KYC document review</h2>
+          <p class="small text-secondary mb-0">Inspect each uploaded document before verifying. All required documents must be verified before approving the partner.</p>
+        </div>
+        <span class="badge-status {% if progress.verified %}status-verified{% else %}status-pending{% endif %}">
+          <span class="badge-dot" aria-hidden="true"></span>{{ progress.verified_count }} / {{ progress.required_doc_count }} verified
+        </span>
+      </div>
+
+      <div class="admin-doc-checklist mb-3">
+        {% for item in progress.requirements %}
+        <span class="admin-doc-pill {% if item.document and item.document.status == 'VERIFIED' %}is-verified{% elif item.document and item.document.status == 'REJECTED' %}is-rejected{% elif item.document %}is-submitted{% endif %}">
+          {{ item.label }}:
+          <strong>{% if item.document %}{{ item.document.get_status_display }}{% else %}Missing{% endif %}</strong>
+        </span>
+        {% endfor %}
+      </div>
+
+      {% for document in documents %}
+      <article class="admin-doc-card {% if document.status == 'VERIFIED' %}is-verified{% elif document.status == 'REJECTED' %}is-rejected{% endif %}">
+        <div class="admin-doc-card-head">
+          <div class="min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <strong>{{ document.get_document_type_display }}</strong>
+              <span class="badge-status status-{{ document.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ document.get_status_display }}</span>
+            </div>
+            <div class="small text-secondary mt-1 text-truncate">
+              {{ document.original_name }}{% if document.size %} &middot; {{ document.size|filesizeformat }}{% endif %}
+            </div>
+          </div>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'partners:document-file' document.pk %}">
+            {% include "components/icon.html" with name="download" class="nav-icon icon-sm" %}
+            <span>Inspect file</span>
+          </a>
+        </div>
+
+        {% if document.rejection_reason %}
+        <div class="alert alert-danger py-2 px-3 small mt-2 mb-0">
+          <strong>Rejection note:</strong> {{ document.rejection_reason|linebreaksbr }}
+        </div>
+        {% endif %}
+
+        {% if partner.status == 'SUBMITTED' %}
+        <form method="post" action="{% url 'partners:document-review' document.pk %}" class="admin-doc-review-form mt-3 pt-3 border-top">
+          {% csrf_token %}
+          <div class="field-row mb-2">
+            <label for="reason-{{ document.pk }}">Rejection reason (required only when rejecting)</label>
+            <input id="reason-{{ document.pk }}" name="reason" maxlength="5000" placeholder="e.g. Document is blurry, expired, or does not match business name">
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-success" type="submit" name="decision" value="verify">Verify document</button>
+            <button class="btn btn-sm btn-outline-danger" type="submit" name="decision" value="reject">Reject document</button>
+          </div>
+        </form>
+        {% endif %}
+      </article>
+      {% empty %}
+      <p class="text-secondary mb-0">No documents uploaded yet.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  {# ── Right Column: Sticky Approval Decision + Timeline ── #}
+  <div class="admin-onb-side">
+    <section class="panel mb-4">
+      <h2 class="mb-2">Approval decision</h2>
+      <p class="small text-secondary mb-3">Approval requires a complete profile and verification of every required document.</p>
+
+      {% if partner.status == 'SUBMITTED' %}
+      <form method="post" id="admin-decision-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger small" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% include 'partners/field.html' with field=form.decision %}
+        {% include 'partners/field.html' with field=form.feedback %}
+
+        <div class="fp-approval-box mb-3" id="fp-approval-toggle-box">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            {% include "components/icon.html" with name="assessments" class="nav-icon icon-sm text-primary" %}
+            <strong class="small">Optional: Biometric Module Access</strong>
+          </div>
+          {% include 'partners/field.html' with field=form.enable_fingerprint_assessment %}
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit">Save decision</button>
+      </form>
+      {% else %}
+      <div class="alert alert-light border small mb-3">
+        <strong>Current status:</strong> {{ partner.get_status_display }}<br>
+        {% if partner.review_feedback %}
+        <span class="d-block mt-1"><strong>Feedback:</strong> {{ partner.review_feedback|linebreaksbr }}</span>
+        {% else %}
+        <span class="text-secondary">Awaiting partner submission or already reviewed.</span>
+        {% endif %}
+      </div>
+
+      {% if partner.status == 'ACTIVE' %}
+      <div class="fp-approval-box">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <strong class="small">Fingerprint Assessment</strong>
+          {% if partner.fingerprint_assessment_enabled %}
+          <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Enabled</span>
+          {% else %}
+          <span class="badge-status status-inactive"><span class="badge-dot" aria-hidden="true"></span>Not enabled</span>
+          {% endif %}
+        </div>
+        <form method="post" action="{% url 'partners:fingerprint-access' partner.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          {% if partner.fingerprint_assessment_enabled %}
+          <input type="hidden" name="enabled" value="false">
+          <button class="btn btn-sm btn-outline-danger w-100" type="submit">Revoke Fingerprint Access</button>
+          {% else %}
+          <input type="hidden" name="enabled" value="true">
+          <button class="btn btn-sm btn-success w-100" type="submit">Enable Fingerprint Access</button>
+          {% endif %}
+        </form>
+      </div>
+      {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2 class="mb-3">Onboarding timeline</h2>
+      <div class="timeline">
+        {% for item in history %}
+        <article class="admin-timeline-item">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
+            <strong>{{ item.action_label }}</strong>
+            <span class="badge-status status-{{ item.new_status|lower }}">{{ item.new_status }}</span>
+          </div>
+          <small class="text-secondary d-block mt-1">{{ item.actor.name }} &middot; {{ item.created_at|date:'d M Y, H:i' }}</small>
+          {% if item.note %}<p class="small mb-0 mt-1">{{ item.note }}</p>{% endif %}
+        </article>
+        {% empty %}
+        <p class="text-secondary small mb-0">No history recorded yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var decision = document.getElementById('id_decision');
+  var fpBox = document.getElementById('fp-approval-toggle-box');
+  var fpCheckbox = document.getElementById('id_enable_fingerprint_assessment');
+  function syncDecisionUI() {
+    if (!decision || !fpBox) return;
+    var isApprove = decision.value === 'approve';
+    fpBox.classList.toggle('is-muted', !isApprove);
+    if (!isApprove && fpCheckbox) {
+      fpCheckbox.checked = false;
+    }
+  }
+  if (decision) {
+    decision.addEventListener('change', syncDecisionUI);
+    syncDecisionUI();
+  }
+});
+</script>
+{% endblock %}

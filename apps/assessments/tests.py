@@ -97,6 +97,7 @@ class AssessmentModuleTests(TestCase):
             user=self.partner_user_a,
             created_by=self.super_admin,
             status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
         )
         self.centre_a = AssessmentCentre.objects.create(
             name="Alpha Testing Centre",
@@ -119,6 +120,7 @@ class AssessmentModuleTests(TestCase):
             user=self.partner_user_b,
             created_by=self.super_admin,
             status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
         )
         self.centre_b = AssessmentCentre.objects.create(
             name="Beta Testing Centre",

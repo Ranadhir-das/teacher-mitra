@@ -1,70 +1,115 @@
-{% extends 'base.html' %}{% block title %}Partners{% endblock %}{% block content %}
-<nav aria-label="Breadcrumb">
-<a href="{% url 'dashboard:index' %}">Workspace</a> / Partners</nav>
-<div class="page-heading mt-3">
-<div>
-<span class="eyebrow">REFERRAL NETWORK</span>
-<h1>Your partners.</h1>
-<p>Relationships that open new possibilities.</p>
+{% extends 'base.html' %}
+{% block title %}Partners{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <a href="{% url 'dashboard:index' %}">Workspace</a>
+  <span class="text-secondary mx-1">/</span>
+  <span>Partners</span>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">REFERRAL NETWORK</span>
+    <h1>Your partners.</h1>
+    <p>Manage partner onboarding approvals, referral permissions, and Fingerprint Assessment access.</p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'partners:list' %}?status=SUBMITTED">
+      Approval queue
+      {% if pending_onboarding_count %}<span class="badge bg-primary text-white ms-1">{{ pending_onboarding_count }}</span>{% endif %}
+    </a>
+    <a class="btn btn-outline-secondary" href="{% url 'partners:list' %}?fingerprint_access=enabled">
+      Fingerprint enabled
+      <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle ms-1">{{ fp_enabled_count }}</span>
+    </a>
+    <a class="btn btn-primary" href="{% url 'partners:create' %}">+ Add partner</a>
+  </div>
 </div>
-<a class="btn btn-primary" href="{% url 'partners:create' %}">+ Add partner</a>
-</div>
-<p><a class="btn btn-outline-primary" href="{% url 'partners:list' %}?status=SUBMITTED">Partner approvals / onboarding</a></p>
+
 <section class="panel mb-4">
-<form method="get" class="lead-filters">{{ form.non_field_errors }}{% for field in form %}<div class="field-row">
-<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<div class="filter-actions">
-<button class="btn btn-primary">Apply filters</button> <a class="btn btn-outline-secondary" href="{% url 'partners:list' %}">Reset</a>
-</div>
-</form>
+  <form method="get" class="lead-filters">
+    {{ form.non_field_errors }}
+    {% for field in form %}
+    <div class="field-row">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {{ field.errors }}
+    </div>
+    {% endfor %}
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+      <a class="btn btn-outline-secondary" href="{% url 'partners:list' %}">Reset</a>
+    </div>
+  </form>
 </section>
+
 <section class="panel">
-<h2>{{ page_obj.paginator.count }} partner{{ page_obj.paginator.count|pluralize }}</h2>
-<div class="table-responsive">
-<table class="table align-middle">
-<thead>
-<tr>
-<th>Partner</th>
-<th>Contact</th>
-<th>Phone / email</th>
-<th>Type</th>
-<th>Status</th>
-<th>Leads</th>
-<th>Created</th>
-<th>Actions</th>
-</tr>
-</thead>
-<tbody>{% for partner in page_obj %}<tr>
-<td>
-<div class="crm-entity-cell">
-<span class="crm-entity-avatar">{{ partner.business_name|first|upper }}</span>
-<div class="min-w-0">
-<a class="crm-entity-name employee-name" href="{% url 'partners:detail' partner.pk %}">{{ partner.business_name }}</a>
-<small class="d-block text-secondary">{{ partner.partner_code }}</small>
-</div>
-</div>
-</td>
-<td>{{ partner.contact_person }}</td>
-<td>{{ partner.phone }}<small class="d-block">{{ partner.email }}</small>
-</td>
-<td>{{ partner.get_partner_type_display }}</td>
-<td>
-<span class="soft-badge {% if partner.status != 'ACTIVE' %}neutral{% endif %}">{{ partner.get_status_display }}</span>
-</td>
-<td>{{ partner.total_leads }}</td>
-<td>{{ partner.created_at|date:'d M Y' }}</td>
-<td>
-<div class="lead-actions">
-<a href="{% url 'partners:detail' partner.pk %}">View</a><a href="{% url 'partners:onboarding' partner.pk %}">Onboarding</a>
-<a href="{% url 'partners:edit' partner.pk %}">Edit</a>
-<a href="{% url 'partners:status' partner.pk %}">Status</a>{% if not partner.user_id %}<a href="{% url 'partners:account' partner.pk %}">Create login</a>{% endif %}</div>
-</td>
-</tr>{% empty %}<tr>
-<td colspan="8">
-<div class="empty-state">
-<h3>Your network starts here</h3>
-<p>No partners match these filters.</p>
-</div>
-</td>
-</tr>{% endfor %}</tbody>
-</table>
-</div>{% include 'leads/pagination.html' %}</section>{% endblock %}
+  <h2>{{ page_obj.paginator.count }} partner{{ page_obj.paginator.count|pluralize }}</h2>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Partner</th>
+          <th>Contact</th>
+          <th>Phone / email</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Fingerprint</th>
+          <th>Leads</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for partner in page_obj %}
+        <tr>
+          <td>
+            <div class="crm-entity-cell">
+              <span class="crm-entity-avatar">{{ partner.business_name|first|upper }}</span>
+              <div class="min-w-0">
+                <a class="crm-entity-name employee-name" href="{% url 'partners:detail' partner.pk %}">{{ partner.business_name }}</a>
+                <small class="d-block text-secondary font-monospace">{{ partner.partner_code }}</small>
+              </div>
+            </div>
+          </td>
+          <td>{{ partner.contact_person }}</td>
+          <td>{{ partner.phone }}<small class="d-block text-secondary">{{ partner.email }}</small></td>
+          <td>{{ partner.get_partner_type_display }}</td>
+          <td>
+            <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
+          </td>
+          <td>
+            {% if partner.status == 'ACTIVE' and partner.fingerprint_assessment_enabled %}
+            <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Enabled</span>
+            {% else %}
+            <span class="soft-badge neutral">Off</span>
+            {% endif %}
+          </td>
+          <td>{{ partner.total_leads }}</td>
+          <td>{{ partner.created_at|date:'d M Y' }}</td>
+          <td>
+            <div class="lead-actions">
+              <a href="{% url 'partners:detail' partner.pk %}">View</a>
+              <a href="{% url 'partners:onboarding' partner.pk %}">Onboarding</a>
+              <a href="{% url 'partners:edit' partner.pk %}">Edit</a>
+              <a href="{% url 'partners:status' partner.pk %}">Status</a>
+              {% if not partner.user_id %}<a href="{% url 'partners:account' partner.pk %}">Create login</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <h3>Your network starts here</h3>
+              <p>No partners match these filters.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'leads/pagination.html' %}
+</section>
+{% endblock %}

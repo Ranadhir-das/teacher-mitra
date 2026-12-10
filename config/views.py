@@ -27,7 +27,12 @@ def _template_lastmod_iso(rel_template_path: str) -> str:
 
 def access_denied(request, exception):
     if request.user.is_authenticated and request.user.role == "PARTNER":
-        return render(request, "partner_portal/denied.html", status=403)
+        return render(
+            request,
+            "partner_portal/denied.html",
+            {"reason": str(exception) if exception else ""},
+            status=403,
+        )
     return permission_denied(request, exception)
 
 

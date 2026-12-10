@@ -1,75 +1,334 @@
 {% extends 'partner_portal/base.html' %}
 {% block title %}Partner onboarding{% endblock %}
+{% block portal_topbar_title %}Onboarding &amp; KYC{% endblock %}
 {% block portal_content %}
 <div class="page-heading">
-  <div><span class="eyebrow">PARTNER SETUP</span><h1>Partner onboarding</h1><p>Save your progress as you complete each step.</p></div>
+  <div>
+    <span class="eyebrow">PARTNER SETUP &middot; {{ partner.partner_code }}</span>
+    <h1>Partner onboarding</h1>
+    <p>Complete your business profile and upload required KYC documents. You can save your draft and resume anytime.</p>
+  </div>
   <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
 </div>
 
 <nav class="onboarding-steps mb-4" aria-label="Onboarding steps">
-  <a href="#profile-step" class="onboarding-step"><span>1</span><span>Profile details</span></a>
-  <a href="#documents-step" class="onboarding-step"><span>2</span><span>Documents</span></a>
-  <a href="#review-step" class="onboarding-step"><span>3</span><span>Review &amp; submit</span></a>
+  <a href="#profile-step" class="onboarding-step {% if progress.profile_complete %}is-done{% else %}is-active{% endif %}">
+    <span class="onb-step-badge" aria-hidden="true">{% if progress.profile_complete %}&#10003;{% else %}1{% endif %}</span>
+    <span class="onb-step-copy">
+      <strong>Profile &amp; Tax Details</strong>
+      <small>{% if progress.profile_complete %}Completed{% else %}{{ progress.missing_fields|length }} field{{ progress.missing_fields|length|pluralize }} left{% endif %}</small>
+    </span>
+  </a>
+  <a href="#documents-step" class="onboarding-step {% if progress.documents_complete %}is-done{% elif progress.profile_complete %}is-active{% endif %}">
+    <span class="onb-step-badge" aria-hidden="true">{% if progress.documents_complete %}&#10003;{% else %}2{% endif %}</span>
+    <span class="onb-step-copy">
+      <strong>KYC Documents</strong>
+      <small>{% if progress.documents_complete %}All {{ progress.required_doc_count }} ready{% else %}{{ progress.missing_documents|length }} document{{ progress.missing_documents|length|pluralize }} left{% endif %}</small>
+    </span>
+  </a>
+  <a href="#review-step" class="onboarding-step {% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}is-done{% elif progress.complete %}is-active{% endif %}">
+    <span class="onb-step-badge" aria-hidden="true">{% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}&#10003;{% else %}3{% endif %}</span>
+    <span class="onb-step-copy">
+      <strong>Review &amp; Submit</strong>
+      <small>{% if partner.status == 'SUBMITTED' %}Submitted for review{% elif partner.status == 'ACTIVE' %}Approved{% elif progress.complete %}Ready to submit{% else %}Finish steps 1 &amp; 2{% endif %}</small>
+    </span>
+  </a>
 </nav>
 
 <section class="panel onboarding-progress-panel mb-4">
-  <div class="onboarding-progress-header"><h2>Completion</h2><span class="progress-percent">{{ progress.percent }}%</span></div>
-  <div class="progress my-3" role="progressbar" aria-label="Onboarding completion" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-    <div class="progress-bar" style="width:{{ progress.percent }}%">{{ progress.percent }}%</div>
+  <div class="onboarding-progress-header">
+    <div>
+      <h2 class="mb-1">Completion</h2>
+      <p class="small text-secondary mb-0">
+        {% if progress.complete %}All required details and documents are in place.{% else %}Finish the remaining items below to submit for administrator approval.{% endif %}
+      </p>
+    </div>
+    <span class="progress-percent">{{ progress.percent }}%</span>
   </div>
-  {% if partner.review_feedback %}<div class="alert alert-info mb-0"><strong>Administrator feedback</strong><br>{{ partner.review_feedback|linebreaksbr }}</div>{% endif %}
-  {% if partner.status == 'SUBMITTED' %}<p class="mb-0">Your application is being reviewed. Profile changes and document uploads are temporarily locked.</p>
-  {% elif partner.status == 'REJECTED' %}<p class="mb-0">Your application was rejected. Contact the administrator if you need help with the decision.</p>
-  {% elif partner.status == 'CHANGES_REQUIRED' %}<p class="mb-0">Update the requested information, then submit your application again.</p>{% endif %}
+
+  <div class="progress my-3" role="progressbar" aria-label="Onboarding completion" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar {% if progress.percent == 100 %}bg-success{% endif %}" style="width:{{ progress.percent }}%">{{ progress.percent }}%</div>
+  </div>
+
+  {% if partner.review_feedback %}
+  <div class="alert alert-info mb-3" role="status">
+    <strong>Administrator feedback</strong><br>
+    {{ partner.review_feedback|linebreaksbr }}
+  </div>
+  {% endif %}
+
+  {% if partner.status == 'SUBMITTED' %}
+  <div class="onboarding-status-message status-submitted mb-0">
+    {% include "components/icon.html" with name="check" class="status-msg-icon" %}
+    <div>
+      <strong>Submitted for review</strong>
+      <p class="mb-0">Your application is currently being reviewed by our team. Profile changes and document uploads are temporarily locked.</p>
+    </div>
+  </div>
+  {% elif partner.status == 'ACTIVE' %}
+  <div class="onboarding-status-message status-submitted mb-0">
+    {% include "components/icon.html" with name="check" class="status-msg-icon" %}
+    <div>
+      <strong>Onboarding approved</strong>
+      <p class="mb-0">Your partner account is active. Manage day-to-day contact info from your <a href="{% url 'partner-portal:profile' %}">Partner Profile</a>.</p>
+    </div>
+  </div>
+  {% elif partner.status == 'REJECTED' %}
+  <div class="onboarding-status-message status-rejected mb-0">
+    {% include "components/icon.html" with name="alert" class="status-msg-icon" %}
+    <div>
+      <strong>Application rejected</strong>
+      <p class="mb-0">Your application was not approved. Please contact TeacherMitra support if you need assistance.</p>
+    </div>
+  </div>
+  {% elif partner.status == 'CHANGES_REQUIRED' %}
+  <div class="onboarding-status-message status-changes mb-0">
+    {% include "components/icon.html" with name="edit" class="status-msg-icon" %}
+    <div>
+      <strong>Changes requested</strong>
+      <p class="mb-0">Please address the feedback above, replace any rejected documents, and submit your onboarding again.</p>
+    </div>
+  </div>
+  {% endif %}
 </section>
 
 <section class="panel mb-4" id="profile-step">
-  <h2>1. Profile details</h2>
-  <p class="text-muted">Provide your contact, business and applicable tax information. Requirements depend on your partner type and tax selection.</p>
-  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+  <div class="onb-section-head mb-3">
+    <div>
+      <h2 class="mb-1">1. Business &amp; tax profile</h2>
+      <p class="text-secondary mb-0">Provide your organization details, registered address, and applicable tax information. Required documents update automatically based on your partner type and tax selection.</p>
+    </div>
+    {% if progress.profile_complete %}
+    <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Profile complete</span>
+    {% else %}
+    <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>In progress</span>
+    {% endif %}
+  </div>
+
+  <form method="post" id="partner-onboarding-profile-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
     <fieldset {% if not can_edit %}disabled{% endif %}>
-      <div class="lead-form-grid">{% for field in form %}{% include 'partners/field.html' %}{% endfor %}</div>
-      {% if can_edit %}<button type="submit" class="btn btn-primary">Save and continue later</button>{% endif %}
+      <div class="onb-form-group mb-4">
+        <h3 class="onb-group-title">Organization &amp; contact</h3>
+        <div class="lead-form-grid">
+          {% include 'partners/field.html' with field=form.business_name %}
+          {% include 'partners/field.html' with field=form.partner_type %}
+          {% include 'partners/field.html' with field=form.contact_person %}
+          {% include 'partners/field.html' with field=form.email %}
+          {% include 'partners/field.html' with field=form.phone %}
+          {% include 'partners/field.html' with field=form.alternate_phone %}
+        </div>
+      </div>
+
+      <div class="onb-form-group mb-4">
+        <h3 class="onb-group-title">Registered address</h3>
+        <div class="lead-form-grid">
+          <div class="full-width">{% include 'partners/field.html' with field=form.address %}</div>
+          {% include 'partners/field.html' with field=form.city %}
+          {% include 'partners/field.html' with field=form.state %}
+          {% include 'partners/field.html' with field=form.pincode %}
+        </div>
+      </div>
+
+      <div class="onb-form-group mb-3">
+        <h3 class="onb-group-title">Tax &amp; compliance</h3>
+        <div class="lead-form-grid">
+          {% include 'partners/field.html' with field=form.tax_type %}
+          <div id="wrap-tax-identifier">{% include 'partners/field.html' with field=form.tax_identifier %}</div>
+          <div id="wrap-tax-explanation" class="full-width">{% include 'partners/field.html' with field=form.tax_explanation %}</div>
+        </div>
+      </div>
+
+      {% if can_edit %}
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
+        <span class="small text-secondary">Tip: Save your profile first if you change Partner Type or Tax Registration so your document checklist updates.</span>
+        <button type="submit" class="btn btn-primary">Save and continue later</button>
+      </div>
+      {% endif %}
     </fieldset>
   </form>
 </section>
 
 <section class="panel mb-4" id="documents-step">
-  <h2>2. Required documents</h2>
-  <p class="text-muted">Upload PDF, PNG or JPEG files up to 10 MB each. Files are stored privately and only available to you and authorized reviewers.</p>
-  <div class="onboarding-checklist">
-    {% for item in progress.requirements %}
-    <div class="onboarding-document-row">
-      <div><strong>{{ item.label }}</strong>
-        {% if item.document %}<span class="badge-status status-{{ item.document.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ item.document.get_status_display }}</span>
-        {% else %}<span class="badge-status status-missing">Not uploaded</span>{% endif %}
-      </div>
-      {% if item.document and item.document.file %}<div class="small text-muted">{{ item.document.original_name }}{% if item.document.size %} &middot; {{ item.document.size|filesizeformat }}{% endif %}</div>{% endif %}
-      {% if item.document.rejection_reason %}<div class="text-danger small">Reviewer feedback: {{ item.document.rejection_reason|linebreaksbr }}</div>{% endif %}
+  <div class="onb-section-head mb-3">
+    <div>
+      <h2 class="mb-1">2. Required KYC documents</h2>
+      <p class="text-secondary mb-0">Upload clear PDF, PNG, or JPEG scans up to 10 MB each. Files are stored in encrypted private storage accessible only to you and authorized reviewers.</p>
     </div>
+    {% if progress.documents_complete %}
+    <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Documents ready</span>
+    {% else %}
+    <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>{{ progress.missing_documents|length }} required left</span>
+    {% endif %}
+  </div>
+
+  <div class="onb-doc-grid">
+    {% for item in progress.requirements %}
+    <article class="onb-doc-card {% if item.document and item.document.status == 'VERIFIED' %}is-verified{% elif item.document and item.document.status == 'REJECTED' %}is-rejected{% elif item.document %}is-uploaded{% else %}is-missing{% endif %}">
+      <div class="onb-doc-head">
+        <div class="min-w-0">
+          <strong class="onb-doc-title">{{ item.label }}</strong>
+          <div class="mt-1">
+            {% if item.document %}
+            <span class="badge-status status-{{ item.document.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ item.document.get_status_display }}</span>
+            {% else %}
+            <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>Not uploaded</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if item.document and item.document.file %}
+        <a class="btn btn-sm btn-outline-secondary onb-doc-download" href="{% url 'partner-portal:onboarding-file' item.document.pk %}">
+          {% include "components/icon.html" with name="download" class="nav-icon icon-sm" %}
+          <span>Download</span>
+        </a>
+        {% endif %}
+      </div>
+
+      {% if item.document and item.document.file %}
+      <div class="onb-doc-meta">
+        {% include "components/icon.html" with name="file" class="nav-icon icon-sm" %}
+        <span class="text-truncate">{{ item.document.original_name }}</span>
+        {% if item.document.size %}<span class="text-secondary">&middot; {{ item.document.size|filesizeformat }}</span>{% endif %}
+      </div>
+      {% endif %}
+
+      {% if item.document and item.document.rejection_reason %}
+      <div class="alert alert-danger py-2 px-3 small my-2 mb-0" role="alert">
+        <strong>Reviewer feedback:</strong> {{ item.document.rejection_reason|linebreaksbr }}
+      </div>
+      {% endif %}
+
+      {% if can_edit %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="onb-inline-upload mt-3">
+        {% csrf_token %}
+        <input type="hidden" name="document_type" value="{{ item.code }}">
+        <label class="visually-hidden" for="file-{{ item.code }}">Choose {{ item.label }} file</label>
+        <input id="file-{{ item.code }}" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required class="form-control form-control-sm">
+        <button type="submit" class="btn btn-sm {% if item.document %}btn-outline-primary{% else %}btn-primary{% endif %}">
+          {% if item.document %}Replace file{% else %}Upload file{% endif %}
+        </button>
+      </form>
+      {% endif %}
+    </article>
     {% endfor %}
   </div>
-  {% if can_edit %}<form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="mt-3">{% csrf_token %}{{ upload_form.non_field_errors }}
-    {% for field in upload_form %}{% include 'partners/field.html' %}{% endfor %}
-    <button type="submit" class="btn btn-outline-primary">Upload or replace document</button>
-  </form>{% endif %}
+
+  {# Optional Supporting Document (OTHER) #}
+  <div class="onb-extra-doc mt-4 pt-4 border-top">
+    <h3 class="h6 fw-bold mb-1">Optional supporting document</h3>
+    <p class="small text-secondary mb-3">Have an additional registration certificate, brochure, or authorization letter? You may attach it below.</p>
+    {% for doc in extra_documents %}
+    <div class="onb-doc-meta mb-2 justify-content-between">
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        {% include "components/icon.html" with name="file" class="nav-icon icon-sm" %}
+        <span class="text-truncate">{{ doc.original_name }}</span>
+        {% if doc.size %}<span class="text-secondary">&middot; {{ doc.size|filesizeformat }}</span>{% endif %}
+        <span class="badge-status status-{{ doc.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ doc.get_status_display }}</span>
+      </div>
+      {% if doc.file %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'partner-portal:onboarding-file' doc.pk %}">Download</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% if can_edit %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="onb-inline-upload onb-inline-upload-compact">
+      {% csrf_token %}
+      <input type="hidden" name="document_type" value="OTHER">
+      <label class="visually-hidden" for="file-OTHER">Choose optional supporting document</label>
+      <input id="file-OTHER" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required class="form-control form-control-sm">
+      <button type="submit" class="btn btn-sm btn-outline-primary">Upload supporting document</button>
+    </form>
+    {% endif %}
+  </div>
 </section>
 
 <section class="panel" id="review-step">
-  <h2>3. Review &amp; submit</h2>
-  <p>Review your saved profile and document checklist before sending the application to an administrator.</p>
-  <dl class="detail-grid onboarding-review-summary">
-    <div><dt>Business or partner name</dt><dd>{{ partner.business_name }}</dd></div>
+  <div class="onb-section-head mb-3">
+    <div>
+      <h2 class="mb-1">3. Review &amp; submit</h2>
+      <p class="text-secondary mb-0">Verify your saved profile and KYC checklist before sending your application to our administrators.</p>
+    </div>
+    {% if progress.complete %}
+    <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Ready to submit</span>
+    {% endif %}
+  </div>
+
+  <dl class="detail-grid onboarding-review-summary mb-4">
+    <div><dt>Business / Organization</dt><dd>{{ partner.business_name }}</dd></div>
+    <div><dt>Partner type</dt><dd>{{ partner.get_partner_type_display }}</dd></div>
     <div><dt>Contact person</dt><dd>{{ partner.contact_person }}</dd></div>
     <div><dt>Email</dt><dd>{{ partner.email }}</dd></div>
-    <div><dt>Phone</dt><dd>{{ partner.phone }}</dd></div>
-    <div><dt>Partner type</dt><dd>{{ partner.get_partner_type_display }}</dd></div>
-    <div><dt>Tax information</dt><dd>{{ partner.get_tax_type_display|default:'Not provided' }}{% if partner.tax_identifier %} &middot; {{ partner.tax_identifier }}{% endif %}</dd></div>
+    <div><dt>Phone</dt><dd>{{ partner.phone }}{% if partner.alternate_phone %} / {{ partner.alternate_phone }}{% endif %}</dd></div>
+    <div><dt>Address</dt><dd>{% if partner.address or partner.city %}{{ partner.address }}{% if partner.city %}, {{ partner.city }}{% endif %}{% if partner.state %}, {{ partner.state }}{% endif %}{% if partner.pincode %} - {{ partner.pincode }}{% endif %}{% else %}Not provided{% endif %}</dd></div>
+    <div><dt>Tax registration</dt><dd>{{ partner.get_tax_type_display|default:'Not provided' }}{% if partner.tax_type == 'NOT_APPLICABLE' and partner.tax_explanation %} &middot; {{ partner.tax_explanation|truncatechars:90 }}{% elif partner.tax_identifier %} &middot; <span class="font-monospace">{{ partner.tax_identifier }}</span>{% endif %}</dd></div>
+    <div><dt>Required documents</dt><dd>{{ progress.required_doc_count|add:"0" }} required &middot; {% if progress.documents_complete %}All uploaded{% else %}{{ progress.missing_documents|length }} remaining{% endif %}</dd></div>
   </dl>
-  {% if progress.missing_fields %}<p><strong>Fields to complete:</strong> {{ progress.missing_fields|join:', ' }}</p>{% endif %}
-  {% if progress.missing_documents %}<p><strong>Documents to upload or replace:</strong> {{ progress.missing_documents|join:', ' }}</p>{% endif %}
-  {% if can_edit %}<form method="post" action="{% url 'partner-portal:onboarding-submit' %}" data-no-busy>{% csrf_token %}
-    <button type="submit" class="btn btn-success" {% if not progress.complete %}disabled{% endif %}>Submit onboarding for review</button>
-  </form>{% elif partner.status == 'SUBMITTED' %}<p class="mb-0">Submitted for administrator review.</p>{% endif %}
+
+  {% if progress.missing_field_labels or progress.missing_document_labels %}
+  <div class="onb-missing-callout mb-4" role="status">
+    <h3 class="h6 fw-bold mb-2">Before you submit</h3>
+    {% if progress.missing_field_labels %}
+    <p class="small mb-1"><strong>Fields to complete:</strong> {{ progress.missing_field_labels|join:', ' }}</p>
+    {% endif %}
+    {% if progress.missing_document_labels %}
+    <p class="small mb-0"><strong>Documents to upload or replace:</strong> {{ progress.missing_document_labels|join:', ' }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if can_edit %}
+  <form method="post" action="{% url 'partner-portal:onboarding-submit' %}" data-no-busy>
+    {% csrf_token %}
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <button type="submit" class="btn btn-success px-4" {% if not progress.complete %}disabled{% endif %}>
+        Submit onboarding for review
+      </button>
+      {% if not progress.complete %}
+      <span class="small text-secondary">Complete all required fields and documents above to enable submission.</span>
+      {% else %}
+      <span class="small text-success fw-medium">Everything looks complete &mdash; click to send your application to an administrator.</span>
+      {% endif %}
+    </div>
+  </form>
+  {% elif partner.status == 'SUBMITTED' %}
+  <p class="mb-0 fw-medium text-success">Submitted for administrator review.</p>
+  {% endif %}
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var taxType = document.getElementById('id_tax_type');
+  var wrapId = document.getElementById('wrap-tax-identifier');
+  var wrapExp = document.getElementById('wrap-tax-explanation');
+  var idInput = document.getElementById('id_tax_identifier');
+
+  function syncTaxFields() {
+    if (!taxType || !wrapId || !wrapExp) return;
+    var val = taxType.value;
+    if (val === 'NOT_APPLICABLE') {
+      wrapId.style.display = 'none';
+      wrapExp.style.display = '';
+    } else if (val === 'PAN' || val === 'GST') {
+      wrapId.style.display = '';
+      wrapExp.style.display = 'none';
+      if (idInput) {
+        idInput.placeholder = val === 'PAN' ? 'e.g. ABCDE1234F (10-char PAN)' : 'e.g. 22AAAAA0000A1Z5 (15-char GSTIN)';
+      }
+    } else {
+      wrapId.style.display = '';
+      wrapExp.style.display = '';
+    }
+  }
+
+  if (taxType) {
+    taxType.addEventListener('change', syncTaxFields);
+    syncTaxFields();
+  }
+});
+</script>
 {% endblock %}

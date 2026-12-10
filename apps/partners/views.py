@@ -19,20 +19,62 @@ def index(request):
     page = Paginator(queryset, 20).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
-    return render(request, "partners/list.html", {"page_obj": page, "form": form, "query": query.urlencode()})
+    pending_onboarding_count = Partner.objects.filter(status=Partner.Status.SUBMITTED).count()
+    fp_enabled_count = Partner.objects.filter(status=Partner.Status.ACTIVE, fingerprint_assessment_enabled=True).count()
+    return render(request, "partners/list.html", {
+        "page_obj": page,
+        "form": form,
+        "query": query.urlencode(),
+        "pending_onboarding_count": pending_onboarding_count,
+        "fp_enabled_count": fp_enabled_count,
+    })
 
 
 @manager_required
 def detail(request, pk):
+    from apps.assessments.models import Assessment
+    from .onboarding import progress as onboarding_progress
+
     partner = get_object_or_404(Partner.objects.select_related("user", "created_by"), pk=pk)
     leads = partner.leads.all()
+    assessment_centres = list(partner.assessment_centres.all())
+    assessments_count = Assessment.objects.filter(centre__partner=partner).count()
     cards = [
         {"label": "Total leads", "value": leads.count(), "note": "Attributed referrals"},
         {"label": "Active leads", "value": leads.filter(is_active=True).count(), "note": "Not archived"},
         {"label": "Interested leads", "value": leads.filter(status=Lead.Status.INTERESTED).count(), "note": "Current lead status"},
         {"label": "Admission confirmed", "value": leads.filter(status=Lead.Status.ADMISSION_CONFIRMED).count(), "note": "Lead status, not admission records"},
     ]
-    return render(request, "partners/detail.html", {"partner": partner, "cards": cards, "recent_leads": leads[:5]})
+    return render(request, "partners/detail.html", {
+        "partner": partner,
+        "cards": cards,
+        "recent_leads": leads[:5],
+        "assessment_centres": assessment_centres,
+        "assessments_count": assessments_count,
+        "onboarding_progress": onboarding_progress(partner),
+    })
+
+
+@manager_required
+@require_http_methods(["POST"])
+def fingerprint_access(request, pk):
+    enabled = str(request.POST.get("enabled", "")).strip().lower() in ("1", "true", "yes", "on", "enable")
+    try:
+        partner = services.set_fingerprint_assessment_access(request.user, pk, enabled)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    else:
+        if partner.fingerprint_assessment_enabled:
+            messages.success(
+                request,
+                f"Fingerprint Assessment enabled for {partner.business_name}. Their isolated Assessment Centre is ready.",
+            )
+        else:
+            messages.info(request, f"Fingerprint Assessment access revoked for {partner.business_name}.")
+    next_url = request.POST.get("next", "")
+    if next_url and next_url.startswith("/partners/"):
+        return redirect(next_url)
+    return redirect("partners:detail", pk=pk)
 
 
 @sensitive_post_parameters("password", "password_confirm")
@@ -42,7 +84,7 @@ def edit(request, pk=None):
     partner = get_object_or_404(Partner, pk=pk) if pk else None
     form = PartnerForm(request.POST if request.method == "POST" else None, instance=partner)
     if request.method == "POST" and form.is_valid():
-        data = {field: form.cleaned_data[field] for field in services.PARTNER_FIELDS}
+        data = {field: form.cleaned_data[field] for field in services.PARTNER_FIELDS if field in form.cleaned_data}
         try:
             if partner:
                 result = services.update_partner(request.user, partner.pk, data)
@@ -119,12 +161,22 @@ def portal_dashboard(request):
     trend_labels = [(start + timedelta(days=i)).strftime("%d %b") for i in range(30)]
     trend_values = [daily.get(start + timedelta(days=i), 0) for i in range(30)]
 
+    assessments_count = 0
+    recent_assessments = []
+    if request.partner.fingerprint_assessment_enabled:
+        from apps.assessments.models import Assessment
+        partner_assessments = Assessment.objects.filter(centre__partner=request.partner).select_related("centre").order_by("-created_at")
+        assessments_count = partner_assessments.count()
+        recent_assessments = list(partner_assessments[:5])
+
     return render(request, "partner_portal/dashboard.html", {
         "partner": request.partner,
         "cards": portal_cards(queryset),
         "recent_leads": decorate_leads(list(queryset[:5])),
         "chart_status_data": chart_status_data,
         "chart_trend_data": {"labels": trend_labels, "values": trend_values},
+        "assessments_count": assessments_count,
+        "recent_assessments": recent_assessments,
     })
 
 

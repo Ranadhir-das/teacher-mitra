@@ -1,7 +1,8 @@
-{% extends 'partner_portal/base.html' %}{% block title %}Partner dashboard{% endblock %}
+{% extends 'partner_portal/base.html' %}{% load static %}
+{% block title %}Partner dashboard{% endblock %}
 
 {% block extra_head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
 {% endblock %}
 
 {% block portal_content %}
@@ -11,7 +12,12 @@
     <h1>Welcome, {{ partner.contact_person }}.</h1>
     <p>Follow every referral, from first introduction to the next chapter.</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">Add Student &rarr;</a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if partner.fingerprint_assessment_enabled %}
+    <a class="btn btn-outline-primary" href="{% url 'assessments:create' %}">+ Register Assessment</a>
+    {% endif %}
+    <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">Add Student &rarr;</a>
+  </div>
 </div>
 
 {# ── Quick actions ── #}
@@ -24,6 +30,12 @@
     {% include "components/icon.html" with name="leads" class="nav-icon" %}
     My leads
   </a>
+  {% if partner.fingerprint_assessment_enabled %}
+  <a href="{% url 'assessments:dashboard' %}" class="shortcut-highlight">
+    {% include "components/icon.html" with name="assessments" class="nav-icon" %}
+    Fingerprint Assessments
+  </a>
+  {% endif %}
   <a href="{% url 'partner-portal:reports' %}">
     {% include "components/icon.html" with name="reports" class="nav-icon" %}
     Reports
@@ -33,6 +45,46 @@
     Profile
   </a>
 </div>
+
+{# ── Authorized Fingerprint Assessment Centre Banner (only for enabled partners) ── #}
+{% if partner.fingerprint_assessment_enabled %}
+<section class="panel fp-partner-spotlight mb-4">
+  <div class="fp-spotlight-head">
+    <div class="d-flex align-items-start gap-3">
+      <span class="fp-spotlight-icon" aria-hidden="true">
+        {% include "components/icon.html" with name="assessments" class="nav-icon" %}
+      </span>
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 class="mb-0">Fingerprint Assessment Centre</h2>
+          <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Authorized</span>
+        </div>
+        <p class="text-secondary mb-0">Register students, record verified biometric consent, upload fingerprint collection sheets, and download consented reports for your centre.</p>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary btn-sm" href="{% url 'assessments:create' %}">New Student Assessment</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'assessments:dashboard' %}">Open Assessments ({{ assessments_count }})</a>
+    </div>
+  </div>
+  {% if recent_assessments %}
+  <div class="fp-recent-strip mt-3 pt-3 border-top">
+    <div class="small fw-semibold text-secondary mb-2">Recent assessments at your centre</div>
+    <div class="fp-recent-list">
+      {% for item in recent_assessments %}
+      <a class="fp-recent-item" href="{% url 'assessments:detail' item.reference %}">
+        <div>
+          <span class="fw-semibold d-block">{{ item.student_name }}</span>
+          <small class="text-secondary font-monospace">{{ item.reference }}</small>
+        </div>
+        <span class="badge-status status-{{ item.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ item.get_status_display }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
 
 {# ── KPI cards ── #}
 <div class="section-heading">

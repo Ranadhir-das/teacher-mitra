@@ -1,20 +1,58 @@
-{% extends 'partner_portal/base.html' %}{% block title %}Partner onboarding{% endblock %}{% block portal_content %}
+{% extends 'partner_portal/base.html' %}
+{% block title %}Partner onboarding{% endblock %}
+{% block portal_topbar_title %}Partner Onboarding{% endblock %}
+{% block portal_content %}
 <div class="page-heading">
   <div>
     <span class="eyebrow">WELCOME, {{ partner.contact_person }}</span>
     <h1>Complete your onboarding</h1>
-    <p>Your account is ready. Complete your profile and documents to request full partner access.</p>
+    <p>Finish your business profile and upload required KYC documents to unlock your full TeacherMitra Partner workspace.</p>
   </div>
-  <span class="status-badge status-{{ partner.status|lower }}">{{ partner.get_status_display }}</span>
+  <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
 </div>
+
+{# ── Visual 4-step journey tracker ── #}
+<ol class="onb-journey mb-4" aria-label="Partner onboarding stages">
+  <li class="onb-journey-item is-done">
+    <span class="onb-journey-num" aria-hidden="true">&#10003;</span>
+    <div>
+      <strong>Account Created</strong>
+      <small>Login &amp; partner code ready</small>
+    </div>
+  </li>
+  <li class="onb-journey-item {% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}is-done{% elif partner.status in 'REGISTERED,ONBOARDING,CHANGES_REQUIRED' %}is-current{% endif %}">
+    <span class="onb-journey-num" aria-hidden="true">{% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}&#10003;{% else %}2{% endif %}</span>
+    <div>
+      <strong>Profile &amp; KYC Docs</strong>
+      <small>{{ progress.percent }}% complete</small>
+    </div>
+  </li>
+  <li class="onb-journey-item {% if partner.status == 'ACTIVE' %}is-done{% elif partner.status == 'SUBMITTED' %}is-current{% elif partner.status == 'REJECTED' %}is-error{% endif %}">
+    <span class="onb-journey-num" aria-hidden="true">{% if partner.status == 'ACTIVE' %}&#10003;{% elif partner.status == 'REJECTED' %}!{% else %}3{% endif %}</span>
+    <div>
+      <strong>Admin Verification</strong>
+      <small>{% if partner.status == 'SUBMITTED' %}In review{% elif partner.status == 'CHANGES_REQUIRED' %}Updates requested{% elif partner.status == 'REJECTED' %}Declined{% else %}Pending submission{% endif %}</small>
+    </div>
+  </li>
+  <li class="onb-journey-item {% if partner.status == 'ACTIVE' %}is-done{% endif %}">
+    <span class="onb-journey-num" aria-hidden="true">4</span>
+    <div>
+      <strong>Portal Activated</strong>
+      <small>Referrals &amp; tracking live</small>
+    </div>
+  </li>
+</ol>
 
 <section class="panel onboarding-progress-panel">
   <div class="onboarding-progress-header">
-    <h2>Onboarding progress</h2>
+    <div>
+      <h2 class="mb-1">Onboarding progress</h2>
+      <p class="small text-secondary mb-0">Partner code: <span class="font-monospace fw-semibold">{{ partner.partner_code }}</span></p>
+    </div>
     <span class="progress-percent">{{ progress.percent }}%</span>
   </div>
 
-  <div class="progress my-3" role="progressbar"
+  <div class="progress my-3" role="progressbar" aria-label="Onboarding completion"
        aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
     <div class="progress-bar {% if progress.percent == 100 %}bg-success{% endif %}"
          style="width:{{ progress.percent }}%">
@@ -23,8 +61,8 @@
   </div>
 
   {% if partner.review_feedback %}
-  <div class="alert alert-info">
-    <strong>Administrator feedback:</strong><br>
+  <div class="alert alert-info mb-3" role="status">
+    <strong>Administrator feedback</strong><br>
     {{ partner.review_feedback|linebreaksbr }}
   </div>
   {% endif %}
@@ -34,7 +72,7 @@
     {% include "components/icon.html" with name="check" class="status-msg-icon" %}
     <div>
       <strong>Submission received</strong>
-      <p>Your submission is with our administrators. Your profile and documents are locked during review.</p>
+      <p class="mb-0">Your application is currently being verified by our team. Profile and document edits are temporarily locked during review.</p>
     </div>
   </div>
   {% elif partner.status == 'REJECTED' %}
@@ -42,7 +80,7 @@
     {% include "components/icon.html" with name="alert" class="status-msg-icon" %}
     <div>
       <strong>Application rejected</strong>
-      <p>Contact the administrator if you believe this decision needs review.</p>
+      <p class="mb-0">Please review the feedback above or contact TeacherMitra support if you believe this decision needs review.</p>
     </div>
   </div>
   {% elif partner.status == 'CHANGES_REQUIRED' %}
@@ -50,37 +88,43 @@
     {% include "components/icon.html" with name="edit" class="status-msg-icon" %}
     <div>
       <strong>Changes requested</strong>
-      <p>Please review the administrator feedback above and update your information accordingly.</p>
+      <p class="mb-0">Please update the requested fields or replace any rejected documents, then resubmit your onboarding.</p>
     </div>
   </div>
   {% else %}
-  <p class="text-muted">Save your progress at any time. Lead submission and reports become available after administrator approval.</p>
+  <p class="text-secondary mb-3">Save your progress at any time. Student referrals, reports, and approved modules unlock automatically once an administrator approves your onboarding.</p>
   {% endif %}
 
-  {% if progress.missing_fields %}
-  <div class="onboarding-checklist mt-3">
-    <strong>Remaining fields:</strong>
-    <ul>
-      {% for field in progress.missing_fields %}
-      <li>{{ field|title }}</li>
-      {% endfor %}
-    </ul>
+  {% if progress.missing_field_labels or progress.missing_document_labels %}
+  <div class="onb-remaining-grid mt-3">
+    {% if progress.missing_field_labels %}
+    <div class="onb-remaining-box">
+      <h3>Remaining profile details</h3>
+      <ul>
+        {% for label in progress.missing_field_labels %}
+        <li>{{ label }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if progress.missing_document_labels %}
+    <div class="onb-remaining-box">
+      <h3>Required documents to upload</h3>
+      <ul>
+        {% for label in progress.missing_document_labels %}
+        <li>{{ label }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
   </div>
   {% endif %}
 
-  {% if progress.missing_documents %}
-  <div class="onboarding-checklist mt-2">
-    <strong>Remaining documents:</strong>
-    <ul>
-      {% for doc in progress.missing_documents %}
-      <li>{{ doc }}</li>
-      {% endfor %}
-    </ul>
+  <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
+    <a class="btn btn-primary" href="{% url 'partner-portal:onboarding' %}">
+      {% if partner.status == 'SUBMITTED' %}View submitted onboarding{% elif partner.status == 'CHANGES_REQUIRED' %}Update &amp; resubmit onboarding &rarr;{% else %}Continue onboarding &rarr;{% endif %}
+    </a>
   </div>
-  {% endif %}
-
-  <a class="btn btn-primary mt-3" href="{% url 'partner-portal:onboarding' %}">
-    {% if partner.status == 'SUBMITTED' %}View onboarding details{% else %}View / complete onboarding{% endif %}
-  </a>
 </section>
 {% endblock %}

@@ -22,6 +22,7 @@ class DraftSerializer(StrictSerializerMixin, serializers.ModelSerializer):
 class DecisionSerializer(StrictSerializerMixin, serializers.Serializer):
     decision = serializers.ChoiceField(choices=["approve", "reject", "changes"])
     feedback = serializers.CharField(required=False, allow_blank=True, max_length=5000, default="")
+    enable_fingerprint_assessment = serializers.BooleanField(required=False, default=False)
 
 
 class DocumentReviewSerializer(StrictSerializerMixin, serializers.Serializer):
@@ -37,7 +38,9 @@ class UploadSerializer(StrictSerializerMixin, serializers.Serializer):
 def payload(partner, *, admin=False):
     progress = service.progress(partner)
     return {"partner_code": partner.partner_code, "status": partner.status, "status_display": partner.get_status_display(),
-        "approved": partner.status == "ACTIVE", "profile": DraftSerializer(partner).data,
+        "approved": partner.status == "ACTIVE",
+        "fingerprint_assessment_enabled": partner.fingerprint_assessment_enabled,
+        "profile": DraftSerializer(partner).data,
         "completion": progress["percent"], "complete": progress["complete"],
         "missing_fields": progress["missing_fields"], "missing_documents": progress["missing_documents"],
         "requirements": [{"code": item["code"], "label": item["label"]} for item in progress["requirements"]],

@@ -72,6 +72,7 @@ class Final34PageReportTests(TestCase):
             user=cls.staff_a,
             created_by=cls.admin,
             status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
         )
         cls.centre_a = AssessmentCentre.objects.create(
             name="TeacherMitra Kolkata North",
@@ -94,6 +95,7 @@ class Final34PageReportTests(TestCase):
             user=cls.staff_b,
             created_by=cls.admin,
             status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
         )
         cls.centre_b = AssessmentCentre.objects.create(
             name="TeacherMitra Siliguri Hub",

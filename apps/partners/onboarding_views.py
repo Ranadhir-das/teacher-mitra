@@ -23,10 +23,15 @@ def edit(request):
         else:
             messages.success(request, "Onboarding draft saved.")
             return redirect("partner-portal:onboarding")
-    return render(request, "partner_portal/onboarding.html", {"partner": request.partner, "form": form,
-        "upload_form": UploadForm(), "progress": service.progress(request.partner),
+    return render(request, "partner_portal/onboarding.html", {
+        "partner": request.partner,
+        "form": form,
+        "upload_form": UploadForm(),
+        "progress": service.progress(request.partner),
         "documents": request.partner.onboarding_documents.filter(deleted_at__isnull=True),
-        "can_edit": request.partner.status in service.EDITABLE_STATUSES})
+        "extra_documents": request.partner.onboarding_documents.filter(document_type="OTHER", deleted_at__isnull=True),
+        "can_edit": request.partner.status in service.EDITABLE_STATUSES,
+    })
 
 
 @onboarding_required
@@ -89,17 +94,31 @@ def review(request, pk):
         else:
             messages.success(request, "Onboarding decision saved.")
             return redirect("partners:onboarding", pk=pk)
-    return render(request, "partners/onboarding.html", {"partner": partner, "form": form,
-        "profile_form": OnboardingForm(instance=partner), "progress": service.progress(partner),
-        "documents": partner.onboarding_documents.filter(deleted_at__isnull=True), "history": partner.onboarding_history.select_related("actor")})
+    history_items = list(partner.onboarding_history.select_related("actor"))
+    for item in history_items:
+        item.action_label = service.ACTION_LABELS.get(item.action, item.action.replace("_", " ").title())
+    return render(request, "partners/onboarding.html", {
+        "partner": partner,
+        "form": form,
+        "profile_form": OnboardingForm(instance=partner),
+        "progress": service.progress(partner),
+        "documents": partner.onboarding_documents.filter(deleted_at__isnull=True),
+        "history": history_items,
+    })
 
 
 @manager_required
 @require_http_methods(["POST"])
 def document_review(request, pk):
     doc = service.accessible_document(request.user, pk)
+    decision = request.POST.get("decision")
     try:
-        service.review_document(request.user, pk, request.POST.get("decision"), request.POST.get("reason", "")[:5000])
+        updated = service.review_document(request.user, pk, decision, request.POST.get("reason", "")[:5000])
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(
+            request,
+            f"{updated.get_document_type_display()} marked as {updated.get_status_display()}.",
+        )
     return redirect("partners:onboarding", pk=doc.partner_id)

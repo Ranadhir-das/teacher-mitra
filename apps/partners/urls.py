@@ -16,4 +16,5 @@ urlpatterns = [
     path("<int:pk>/status/", views.action, {"action": "status"}, name="status"),
     path("<int:pk>/account/", views.action, {"action": "account"}, name="account"),
     path("<int:pk>/account-access/", views.action, {"action": "account-access"}, name="account-access"),
+    path("<int:pk>/fingerprint-access/", views.fingerprint_access, name="fingerprint-access"),
 ]

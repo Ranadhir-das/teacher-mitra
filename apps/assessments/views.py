@@ -36,6 +36,7 @@ from apps.assessments.permissions import (
     visible_assessments,
     get_user_centres,
     require_assessment_access,
+    require_fingerprint_assessment_access,
     can_review_assessments,
     can_record_consent,
 )
@@ -77,6 +78,7 @@ def _get_latest_crops_queryset(assessment):
 @login_required
 def dashboard(request):
     """Assessment dashboard with KPI metrics, filters, and access controls."""
+    require_fingerprint_assessment_access(request.user)
     qs = visible_assessments(request.user)
 
     status_filter = request.GET.get("status", "").strip()
@@ -147,7 +149,20 @@ def dashboard(request):
 @login_required
 def assessment_create(request):
     """Student registration and consent recording."""
+    require_fingerprint_assessment_access(request.user)
     centres = get_user_centres(request.user)
+
+    if not centres.exists() and request.user.role == "PARTNER":
+        from apps.partners.models import Partner
+        from apps.partners.services import ensure_partner_assessment_centre
+        partner = Partner.objects.filter(
+            user_id=request.user.pk,
+            status=Partner.Status.ACTIVE,
+            fingerprint_assessment_enabled=True,
+        ).first()
+        if partner:
+            ensure_partner_assessment_centre(partner)
+            centres = get_user_centres(request.user)
 
     if not centres.exists():
         messages.error(
@@ -713,6 +728,7 @@ def generate_report_view(request, reference):
 @login_required
 def report_download(request, reference, version):
     """Stream an access-controlled bilingual assessment PDF report (English / Bengali)."""
+    require_fingerprint_assessment_access(request.user)
     assessment = get_object_or_404(Assessment, reference=reference)
     if not visible_assessments(request.user).filter(pk=assessment.pk).exists():
         raise Http404("Resource not found.")
@@ -803,6 +819,7 @@ def report_download(request, reference, version):
 @login_required
 def crop_image_view(request, crop_id):
     """Securely stream a private fingerprint crop image."""
+    require_fingerprint_assessment_access(request.user)
     crop = get_object_or_404(
         FingerprintCrop.objects.select_related("assessment"),
         pk=crop_id,

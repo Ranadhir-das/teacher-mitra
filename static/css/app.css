@@ -7379,3 +7379,597 @@ body.sidebar-mobile-open {
         padding: 14px;
     }
 }
+
+/* ==========================================================================
+   Partner Onboarding, KYC Review & Fingerprint Assessment Access UI
+   ========================================================================== */
+
+/* Checkbox field rows inside forms */
+.field-row-check {
+    margin-bottom: 14px;
+}
+.field-check-label {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 500;
+    margin-bottom: 0;
+}
+.field-check-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: #0284c7;
+    cursor: pointer;
+}
+.field-check-title {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+.field-check-body .help-text {
+    font-size: 0.8rem;
+    color: var(--muted, #64748b);
+    margin-top: 2px;
+    line-height: 1.45;
+}
+
+/* Partner Signup 4-Step Journey Strip */
+.signup-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+.signup-steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-soft, #f8fafc);
+    border: 1px solid var(--line);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+.signup-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+/* Access Denied Card */
+.denied-card {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 36px 28px;
+}
+.denied-code {
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #0284c7;
+    margin-bottom: 12px;
+}
+
+/* 4-Step Onboarding Journey Tracker (Limited Dashboard) */
+.onb-journey {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.onb-journey-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    min-width: 0;
+}
+.onb-journey-item strong {
+    display: block;
+    font-size: 0.875rem;
+    line-height: 1.25;
+}
+.onb-journey-item small {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--muted, #64748b);
+}
+.onb-journey-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 0.85rem;
+    background: #f1f5f9;
+    color: #475569;
+}
+.onb-journey-item.is-done {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+}
+.onb-journey-item.is-done .onb-journey-num {
+    background: #10b981;
+    color: #fff;
+}
+.onb-journey-item.is-current {
+    border-color: #7dd3fc;
+    background: #f0f9ff;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.12);
+}
+.onb-journey-item.is-current .onb-journey-num {
+    background: #0284c7;
+    color: #fff;
+}
+.onb-journey-item.is-error {
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+.onb-journey-item.is-error .onb-journey-num {
+    background: #ef4444;
+    color: #fff;
+}
+
+/* Remaining Checklist Cards */
+.onb-remaining-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+.onb-remaining-box {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--bg-soft, #f8fafc);
+    border: 1px solid var(--line);
+}
+.onb-remaining-box h3 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+.onb-remaining-box ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    color: var(--ink);
+}
+.onb-remaining-box li + li {
+    margin-top: 4px;
+}
+
+/* Interactive 3-Step Onboarding Stepper */
+.onboarding-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.onboarding-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+.onboarding-step:hover {
+    border-color: #38bdf8;
+    transform: translateY(-1px);
+    color: var(--ink);
+}
+.onb-step-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 0.88rem;
+    background: #e2e8f0;
+    color: #334155;
+}
+.onboarding-step.is-active {
+    border-color: #0284c7;
+    background: #f0f9ff;
+}
+.onboarding-step.is-active .onb-step-badge {
+    background: #0284c7;
+    color: #fff;
+}
+.onboarding-step.is-done {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+}
+.onboarding-step.is-done .onb-step-badge {
+    background: #10b981;
+    color: #fff;
+}
+.onb-step-copy {
+    min-width: 0;
+}
+.onb-step-copy strong {
+    display: block;
+    font-size: 0.9rem;
+    line-height: 1.25;
+}
+.onb-step-copy small {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted, #64748b);
+}
+
+.onb-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+.onb-group-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #0369a1;
+    margin-bottom: 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+}
+
+/* Per-Document Inline Upload Cards */
+.onb-doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+}
+.onb-doc-card {
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft, #f8fafc);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.onb-doc-card.is-verified {
+    border-color: #a7f3d0;
+    background: #f0fdf4;
+}
+.onb-doc-card.is-rejected {
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+.onb-doc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+.onb-doc-title {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--ink);
+}
+.onb-doc-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.onb-doc-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+}
+.onb-inline-upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.onb-inline-upload input[type="file"] {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+.onb-inline-upload-compact {
+    max-width: 520px;
+}
+.onb-missing-callout {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+/* Admin Onboarding Review Workbench */
+.admin-onb-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.admin-onb-stat {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+.admin-onb-stat strong {
+    display: block;
+    font-size: 1rem;
+    margin-top: 4px;
+    color: var(--ink);
+}
+.admin-onb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+.admin-doc-checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.admin-doc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    background: var(--bg-soft, #f1f5f9);
+    border: 1px solid var(--line);
+}
+.admin-doc-pill.is-verified {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+.admin-doc-pill.is-rejected {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+.admin-doc-card {
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft, #f8fafc);
+    margin-bottom: 12px;
+}
+.admin-doc-card:last-child {
+    margin-bottom: 0;
+}
+.admin-doc-card.is-verified {
+    border-color: #a7f3d0;
+}
+.admin-doc-card.is-rejected {
+    border-color: #fecaca;
+}
+.admin-doc-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.admin-doc-card-head .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.admin-timeline-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.admin-timeline-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Fingerprint Assessment Access Cards (Admin + Partner Portal) */
+.fp-approval-box {
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    transition: opacity 0.2s ease;
+}
+.fp-approval-box.is-muted {
+    opacity: 0.55;
+}
+.fp-approval-box .field-row-check {
+    margin-bottom: 0;
+}
+
+.fp-admin-card {
+    border-left: 4px solid #94a3b8;
+}
+.fp-admin-card.is-enabled {
+    border-left-color: #10b981;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, var(--surface) 45%);
+}
+.fp-admin-card-body {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+}
+.fp-admin-card-actions {
+    flex-shrink: 0;
+}
+
+.fp-partner-spotlight {
+    border-left: 4px solid #0284c7;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.06) 0%, var(--surface) 50%);
+}
+.fp-spotlight-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+.fp-spotlight-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #e0f2fe;
+    color: #0284c7;
+}
+.fp-spotlight-icon .nav-icon {
+    width: 22px;
+    height: 22px;
+}
+.fp-recent-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+.fp-recent-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.fp-recent-item:hover {
+    border-color: #38bdf8;
+    transform: translateY(-1px);
+    color: var(--ink);
+}
+.dashboard-shortcuts a.shortcut-highlight {
+    border-color: #7dd3fc;
+    background: #f0f9ff;
+    color: #0369a1;
+}
+
+/* Dark theme adjustments */
+[data-bs-theme="dark"] .signup-steps li,
+[data-bs-theme="dark"] .onb-remaining-box,
+[data-bs-theme="dark"] .onb-doc-card,
+[data-bs-theme="dark"] .admin-doc-card,
+[data-bs-theme="dark"] .admin-doc-pill {
+    background: #0f172a;
+    border-color: #334155;
+}
+[data-bs-theme="dark"] .signup-step-num,
+[data-bs-theme="dark"] .fp-spotlight-icon {
+    background: rgba(14, 165, 233, 0.2);
+    color: #38bdf8;
+}
+[data-bs-theme="dark"] .onb-journey-item.is-done,
+[data-bs-theme="dark"] .onboarding-step.is-done,
+[data-bs-theme="dark"] .onb-doc-card.is-verified,
+[data-bs-theme="dark"] .admin-doc-pill.is-verified {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #d1fae5;
+}
+[data-bs-theme="dark"] .onb-journey-item.is-current,
+[data-bs-theme="dark"] .onboarding-step.is-active,
+[data-bs-theme="dark"] .fp-approval-box,
+[data-bs-theme="dark"] .dashboard-shortcuts a.shortcut-highlight {
+    background: rgba(14, 165, 233, 0.12);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #e0f2fe;
+}
+[data-bs-theme="dark"] .onb-journey-item.is-error,
+[data-bs-theme="dark"] .onb-doc-card.is-rejected,
+[data-bs-theme="dark"] .admin-doc-pill.is-rejected {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #fecaca;
+}
+[data-bs-theme="dark"] .onb-missing-callout {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(251, 191, 36, 0.35);
+    color: #fde68a;
+}
+[data-bs-theme="dark"] .onb-group-title {
+    color: #38bdf8;
+}
+[data-bs-theme="dark"] .onb-journey-num,
+[data-bs-theme="dark"] .onb-step-badge {
+    background: #1e293b;
+    color: #cbd5e1;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 991.98px) {
+    .admin-onb-grid {
+        grid-template-columns: 1fr;
+    }
+    .admin-onb-strip,
+    .onb-journey,
+    .signup-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 767.98px) {
+    .onboarding-steps {
+        grid-template-columns: 1fr;
+    }
+    .onb-doc-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 575.98px) {
+    .admin-onb-strip,
+    .onb-journey,
+    .signup-steps {
+        grid-template-columns: 1fr;
+    }
+    .fp-admin-card-actions,
+    .fp-admin-card-actions form,
+    .fp-admin-card-actions .btn {
+        width: 100%;
+    }
+}
