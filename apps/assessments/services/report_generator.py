@@ -774,6 +774,17 @@ def generate_assessment_report(
     effective_schema = schema_version or (
         extra_data.get("schema_version") if isinstance(extra_data, dict) else None
     )
+    if effective_schema in ("dmit_34", "v4_dmit", "classic_34", "dmit"):
+        from apps.assessments.services.dmit_34_report import generate_dmit_34_pdf_report
+        pdf_bytes, summary_data = generate_dmit_34_pdf_report(
+            assessment,
+            report_version=report_version,
+            extra_data=extra_data,
+            language=language,
+            return_summary=True,
+        )
+        return (pdf_bytes, summary_data) if return_summary else pdf_bytes
+
     if effective_schema in ("v3_34page", "v3_final", "final_34", "v3_illustrated"):
         from apps.assessments.services.v3_complete_report import generate_v3_complete_pdf_report
         pdf_bytes, summary_data = generate_v3_complete_pdf_report(

@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from apps.assessments.forms import (
     AssessmentRegistrationForm,
+    AssessmentProfileEditForm,
     SheetUploadForm,
     FingerprintReviewForm,
     AssessmentConsentForm,
@@ -50,6 +51,27 @@ from apps.assessments.services.questionnaire_scoring import (
 def _consent_is_granted(assessment):
     """Return whether biometric processing/access is currently consented."""
     return assessment.consent_status == Assessment.ConsentStatus.GRANTED
+
+
+def _get_latest_crops_queryset(assessment):
+    """
+    Return a QuerySet containing at most one (latest uploaded) FingerprintCrop per finger.
+    Prevents duplicate 20-crop galleries or form collisions when a cleaner sheet is re-uploaded.
+    """
+    latest_by_finger = {}
+    for pk, finger in (
+        assessment.crops.select_related("sheet")
+        .order_by("sheet__uploaded_at", "pk")
+        .values_list("pk", "finger")
+    ):
+        latest_by_finger[finger] = pk
+    if not latest_by_finger:
+        return assessment.crops.none()
+    return (
+        assessment.crops.filter(pk__in=list(latest_by_finger.values()))
+        .select_related("reviewed_by", "sheet")
+        .order_by("finger")
+    )
 
 
 @login_required
@@ -190,6 +212,41 @@ def assessment_create(request):
 
 
 @login_required
+def assessment_edit(request, reference):
+    """Update student profile details, portrait photo, contact/address & external observations."""
+    assessment = get_object_or_404(
+        Assessment.objects.select_related("centre", "created_by"),
+        reference=reference,
+    )
+    require_assessment_access(request.user, assessment)
+
+    if request.method == "POST":
+        form = AssessmentProfileEditForm(request.POST, request.FILES, instance=assessment)
+        if form.is_valid():
+            with transaction.atomic():
+                updated = form.save(commit=False)
+                updated.full_clean()
+                updated.save()
+                AssessmentAuditEvent.objects.create(
+                    assessment=updated,
+                    actor=request.user,
+                    action="PROFILE_UPDATED",
+                    new_state=updated.status,
+                    notes=f"Updated student profile details for {updated.student_name}.",
+                )
+            messages.success(request, f"Student profile for {assessment.student_name} updated successfully.")
+            return redirect("assessments:detail", reference=assessment.reference)
+    else:
+        form = AssessmentProfileEditForm(instance=assessment)
+
+    return render(
+        request,
+        "assessments/profile_edit.html",
+        {"assessment": assessment, "form": form},
+    )
+
+
+@login_required
 def assessment_detail(request, reference):
     """Assessment overview with consent-aware biometric data visibility."""
     assessment = get_object_or_404(
@@ -201,9 +258,9 @@ def assessment_detail(request, reference):
     consent_granted = _consent_is_granted(assessment)
 
     if consent_granted:
-        sheets = assessment.sheets.all().order_by("-uploaded_at")
+        sheets = assessment.sheets.all().order_by("-uploaded_at", "-pk")
         latest_sheet = sheets.first()
-        crops = assessment.crops.all().order_by("finger")
+        crops = _get_latest_crops_queryset(assessment)
         reports = assessment.reports.all().order_by("-version")
     else:
         sheets = assessment.sheets.none()
@@ -450,7 +507,7 @@ def fingerprint_review(request, reference):
         )
         return redirect("assessments:detail", reference=reference)
 
-    crops = list(assessment.crops.all().order_by("finger"))
+    crops = list(_get_latest_crops_queryset(assessment))
 
     if not crops:
         messages.warning(
@@ -479,6 +536,8 @@ def fingerprint_review(request, reference):
                     pattern_val = form.cleaned_data.get(
                         f"pattern_{crop.finger}"
                     )
+                    subtype_val = (form.cleaned_data.get(f"subtype_{crop.finger}") or "").strip()
+                    ridge_val = form.cleaned_data.get(f"ridge_{crop.finger}")
                     notes_val = form.cleaned_data.get(
                         f"notes_{crop.finger}", ""
                     )
@@ -486,12 +545,18 @@ def fingerprint_review(request, reference):
                     if pattern_val:
                         crop.pattern = pattern_val
 
+                    if f"subtype_{crop.finger}" in request.POST:
+                        crop.pattern_subtype = subtype_val
+                    if f"ridge_{crop.finger}" in request.POST:
+                        crop.ridge_count = ridge_val
                     crop.staff_notes = notes_val
                     crop.reviewed_by = request.user
                     crop.reviewed_at = timezone.now()
                     crop.save(
                         update_fields=[
                             "pattern",
+                            "pattern_subtype",
+                            "ridge_count",
                             "staff_notes",
                             "reviewed_by",
                             "reviewed_at",
@@ -565,7 +630,7 @@ def generate_report_view(request, reference):
         return redirect("assessments:detail", reference=reference)
 
     schema_param = request.POST.get("schema", "").strip()
-    if schema_param and schema_param not in ("v2", "v12", "v3", "v3_complete", "v3_34page", "v3_final"):
+    if schema_param and schema_param not in ("v2", "v12", "v3", "v3_complete", "v3_34page", "v3_final", "dmit_34", "v4_dmit", "classic_34"):
         raise Http404("Unsupported report schema version.")
 
     lang_param = request.POST.get("lang", "en").lower().strip() or "en"
@@ -621,7 +686,7 @@ def generate_report_view(request, reference):
         request,
         f"Assessment Report v{new_version} generated successfully.",
     )
-    if schema_param in ("v3", "v3_complete", "v3_34page", "v3_final"):
+    if schema_param in ("dmit_34", "v4_dmit", "classic_34", "v3", "v3_complete", "v3_34page", "v3_final"):
         download_url = reverse(
             "assessments:report_download",
             kwargs={"reference": assessment.reference, "version": new_version},
@@ -663,10 +728,17 @@ def report_download(request, reference, version):
         raise Http404("Unsupported language.")
 
     schema_param = request.GET.get("schema", "").strip()
-    if schema_param and schema_param not in ("v2", "v12", "v3_prototype", "v3", "v3_complete", "v3_34page", "v3_final"):
+    if schema_param and schema_param not in ("v2", "v12", "v3_prototype", "v3", "v3_complete", "v3_34page", "v3_final", "dmit_34", "v4_dmit", "classic_34"):
         raise Http404("Unsupported report schema version.")
 
-    if schema_param in ("v3_34page", "v3_final"):
+    if schema_param in ("dmit_34", "v4_dmit", "classic_34"):
+        pdf_content = generate_assessment_report(
+            assessment,
+            report_version=version,
+            language=lang,
+            schema_version="dmit_34",
+        )
+    elif schema_param in ("v3_34page", "v3_final"):
         pdf_content = generate_assessment_report(
             assessment,
             report_version=version,

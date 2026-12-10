@@ -57,18 +57,29 @@
           </div>
 
           <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Pattern Classification</label>
-            {{ form|dictsort:crop.finger }}
-            {# Direct lookup of field #}
-            {% with field_name="pattern_"|add:crop.finger %}
-              {{ form|default:field_name }}
-            {% endwith %}
+            <label class="form-label small fw-semibold mb-1" for="pattern_{{ crop.finger }}">Pattern Classification</label>
+            <select id="pattern_{{ crop.finger }}" name="pattern_{{ crop.finger }}" class="form-select form-select-sm">
+              <option value="ARCH" {% if crop.pattern == 'ARCH' %}selected{% endif %}>Arch</option>
+              <option value="LOOP" {% if crop.pattern == 'LOOP' %}selected{% endif %}>Loop</option>
+              <option value="WHORL" {% if crop.pattern == 'WHORL' %}selected{% endif %}>Whorl</option>
+              <option value="UNCLEAR" {% if crop.pattern == 'UNCLEAR' %}selected{% endif %}>Unclear / Unclassifiable</option>
+              <option value="NOT_CAPTURED" {% if crop.pattern == 'NOT_CAPTURED' %}selected{% endif %}>Not captured</option>
+            </select>
+          </div>
+
+          <div class="row g-1 mb-2">
+            <div class="col-6">
+              <label class="form-label text-xs text-muted mb-0" for="subtype_{{ crop.finger }}">Subtype</label>
+              <input id="subtype_{{ crop.finger }}" type="text" name="subtype_{{ crop.finger }}" value="{{ crop.pattern_subtype }}" maxlength="16" class="form-control form-control-sm" placeholder="W2 / UL">
+            </div>
+            <div class="col-6">
+              <label class="form-label text-xs text-muted mb-0" for="ridge_{{ crop.finger }}">Ridge Ct.</label>
+              <input id="ridge_{{ crop.finger }}" type="number" name="ridge_{{ crop.finger }}" value="{{ crop.ridge_count|default_if_none:'' }}" min="0" max="45" class="form-control form-control-sm" placeholder="RC">
+            </div>
           </div>
 
           <div>
-            {% with notes_name="notes_"|add:crop.finger %}
-              <input type="text" name="notes_{{ crop.finger }}" value="{{ crop.staff_notes }}" class="form-control form-control-sm" placeholder="Notes (optional)">
-            {% endwith %}
+            <input type="text" name="notes_{{ crop.finger }}" value="{{ crop.staff_notes }}" class="form-control form-control-sm" placeholder="Notes (optional)">
           </div>
         </div>
       </div>
@@ -104,14 +115,25 @@
           </div>
 
           <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Pattern Classification</label>
-            <select name="pattern_{{ crop.finger }}" class="form-select form-select-sm">
+            <label class="form-label small fw-semibold mb-1" for="pattern_{{ crop.finger }}">Pattern Classification</label>
+            <select id="pattern_{{ crop.finger }}" name="pattern_{{ crop.finger }}" class="form-select form-select-sm">
               <option value="ARCH" {% if crop.pattern == 'ARCH' %}selected{% endif %}>Arch</option>
               <option value="LOOP" {% if crop.pattern == 'LOOP' %}selected{% endif %}>Loop</option>
               <option value="WHORL" {% if crop.pattern == 'WHORL' %}selected{% endif %}>Whorl</option>
               <option value="UNCLEAR" {% if crop.pattern == 'UNCLEAR' %}selected{% endif %}>Unclear / Unclassifiable</option>
               <option value="NOT_CAPTURED" {% if crop.pattern == 'NOT_CAPTURED' %}selected{% endif %}>Not captured</option>
             </select>
+          </div>
+
+          <div class="row g-1 mb-2">
+            <div class="col-6">
+              <label class="form-label text-xs text-muted mb-0" for="subtype_{{ crop.finger }}">Subtype</label>
+              <input id="subtype_{{ crop.finger }}" type="text" name="subtype_{{ crop.finger }}" value="{{ crop.pattern_subtype }}" maxlength="16" class="form-control form-control-sm" placeholder="W2 / RL">
+            </div>
+            <div class="col-6">
+              <label class="form-label text-xs text-muted mb-0" for="ridge_{{ crop.finger }}">Ridge Ct.</label>
+              <input id="ridge_{{ crop.finger }}" type="number" name="ridge_{{ crop.finger }}" value="{{ crop.ridge_count|default_if_none:'' }}" min="0" max="45" class="form-control form-control-sm" placeholder="RC">
+            </div>
           </div>
 
           <div>

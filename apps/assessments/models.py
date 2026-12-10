@@ -107,6 +107,17 @@ class Assessment(models.Model):
         max_length=255,
         help_text="Student photo (stored privately)",
     )
+    student_phone = models.CharField(
+        max_length=30,
+        blank=True,
+        validators=[validate_phone],
+        help_text="Student contact mobile number (optional; falls back to guardian phone)",
+    )
+    student_address = models.TextField(
+        blank=True,
+        max_length=500,
+        help_text="Student residential address shown on assessment report profile",
+    )
     # Guardian details for minors
     is_minor = models.BooleanField(default=False)
     guardian_name = models.CharField(max_length=180, blank=True)
@@ -294,6 +305,16 @@ class FingerprintCrop(models.Model):
         max_length=20,
         choices=PatternClassification.choices,
         default=PatternClassification.UNCLEAR,
+    )
+    pattern_subtype = models.CharField(
+        max_length=16,
+        blank=True,
+        help_text="Optional DMIT subtype code (e.g., W1, W2, W3, UL, RL, AS, AT)",
+    )
+    ridge_count = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text="Optional dermal ridge count (0–40) for quantitative compartment breakdown",
     )
     staff_notes = models.CharField(max_length=255, blank=True)
     reviewed_by = models.ForeignKey(

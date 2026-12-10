@@ -839,10 +839,11 @@ class Final34PageReportTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode("utf-8")
 
-        # 1. Existing default selection preserved in generate form & top bar
+        # 1. Existing editions & new flagship 34-page DMIT default preserved in generate form & top bar
         gen_url = reverse("assessments:generate_report", args=[assessment.reference])
         self.assertIn(f'action="{gen_url}"', html)
-        self.assertIn('<option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>', html)
+        self.assertIn('<option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>', html)
+        self.assertIn('<option value="v3">TeacherMitra V3 Complete Report</option>', html)
         self.assertIn('<option value="en" selected>English</option>', html)
         self.assertIn(
             '<option value="v3_34page">34-Page Illustrated Report — English / Bengali</option>',
@@ -971,7 +972,7 @@ class Final34PageReportTests(TestCase):
         html_c = resp_c.content.decode("utf-8")
         self.assertIn('id="top-generate-report-form"', html_c)
         self.assertIn('id="panel-generate-report-form"', html_c)
-        self.assertIn('<option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>', html_c)
+        self.assertIn('<option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>', html_c)
         self.assertIn("34-Page Illustrated Report — English / Bengali", html_c)
         post_c = c_client.post(gen_url, data={"schema": "v3_34page", "lang": "en"})
         self.assertEqual(post_c.status_code, 302)
@@ -984,7 +985,7 @@ class Final34PageReportTests(TestCase):
         html_adm = resp_adm.content.decode("utf-8")
         self.assertIn('id="top-generate-report-form"', html_adm)
         self.assertIn('id="panel-generate-report-form"', html_adm)
-        self.assertIn('<option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>', html_adm)
+        self.assertIn('<option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>', html_adm)
         post_adm = admin_client.post(gen_url, data={"schema": "v3"})
         self.assertEqual(post_adm.status_code, 302)
         self.assertEqual(AssessmentReport.objects.filter(assessment=assessment).count(), 3)

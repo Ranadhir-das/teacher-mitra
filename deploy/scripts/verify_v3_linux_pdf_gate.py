@@ -50,6 +50,10 @@ from apps.assessments.services.v3_complete_report import (
     generate_v3_complete_html_report,
     generate_v3_complete_pdf_report,
 )
+from apps.assessments.services.dmit_34_report import (
+    generate_dmit_34_html_report,
+    generate_dmit_34_pdf_report,
+)
 
 
 def make_dummy_jpeg() -> bytes:
@@ -312,6 +316,15 @@ def main():
                 out_file = out_dir / f"TeacherMitra_V3_34Page_Linux_{prefix}_{lang.upper()}.pdf"
                 out_file.write_bytes(pdf_b)
                 results.append(audit_34page_qa2_gates(pdf_b, summ, html_s, f"V3_34Page_{prefix}_{lang.upper()}", lang == "bn", secret_note))
+
+        # Generate & audit TeacherMitra 34-Page Classic Illustrated DMIT PDFs (Completed & Incomplete, EN & BN)
+        for obj, prefix in [(a_comp, "Completed"), (a_pend, "Incomplete")]:
+            for lang in ("en", "bn"):
+                html_s, _ = generate_dmit_34_html_report(obj, 1, None, lang, return_summary=True)
+                pdf_b, summ = generate_dmit_34_pdf_report(obj, 1, None, lang, return_summary=True)
+                out_file = out_dir / f"TeacherMitra_DMIT34_Linux_{prefix}_{lang.upper()}.pdf"
+                out_file.write_bytes(pdf_b)
+                results.append(audit_pdf(pdf_b, summ, html_s, f"DMIT34_{prefix}_{lang.upper()}", lang == "bn", secret_note, False))
 
         # Verify real-student non-synthetic mode (extra_data=None) NEVER renders illustrative fingerprint diagrams
         real_html, real_summ = generate_v3_complete_html_report(a_comp, 1, None, "en", return_summary=True, work_package="v3_34page")

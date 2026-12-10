@@ -73,9 +73,21 @@
       </div>
 
       <div class="col-md-6">
-        <label class="form-label fw-semibold">Student Photo (Optional, Stored Privately)</label>
+        <label class="form-label fw-semibold" for="{{ form.student_photo.id_for_label }}">Student Photo (Optional, Stored Privately)</label>
         {{ form.student_photo }}
         {% if form.student_photo.errors %}<div class="text-danger small mt-1">{{ form.student_photo.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold" for="{{ form.student_phone.id_for_label }}">Student Mobile Number (Optional)</label>
+        {{ form.student_phone }}
+        {% if form.student_phone.errors %}<div class="text-danger small mt-1">{{ form.student_phone.errors }}</div>{% endif %}
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold" for="{{ form.student_address.id_for_label }}">Student Address (Shown on Report Profile)</label>
+        {{ form.student_address }}
+        {% if form.student_address.errors %}<div class="text-danger small mt-1">{{ form.student_address.errors }}</div>{% endif %}
       </div>
 
       {# Section 2: Guardian Details #}

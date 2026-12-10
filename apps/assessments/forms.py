@@ -34,6 +34,8 @@ class AssessmentRegistrationForm(forms.ModelForm):
             "date_of_birth",
             "gender",
             "student_photo",
+            "student_phone",
+            "student_address",
             "guardian_name",
             "guardian_relationship",
             "guardian_phone",
@@ -46,16 +48,18 @@ class AssessmentRegistrationForm(forms.ModelForm):
             "follow_up_date",
         ]
         widgets = {
-            "date_of_birth": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "date_of_birth": forms.DateInput(attrs={"type": "date", "class": "form-control", "autocomplete": "bday"}),
             "assessment_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
             "follow_up_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-            "student_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Student full name"}),
+            "student_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Student full name", "autocomplete": "name"}),
             "gender": forms.Select(attrs={"class": "form-select"}),
             "centre": forms.Select(attrs={"class": "form-select"}),
+            "student_phone": forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel", "class": "form-control", "placeholder": "Student mobile number (optional)"}),
+            "student_address": forms.Textarea(attrs={"class": "form-control", "rows": 2, "autocomplete": "street-address", "placeholder": "City, District, State, PIN (shown on report profile)"}),
             "guardian_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Parent / Guardian name"}),
             "guardian_relationship": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. Mother, Father"}),
-            "guardian_phone": forms.TextInput(attrs={"class": "form-control", "placeholder": "10-digit mobile number"}),
-            "guardian_email": forms.EmailInput(attrs={"class": "form-control", "placeholder": "guardian@example.com"}),
+            "guardian_phone": forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel", "class": "form-control", "placeholder": "10-digit mobile number"}),
+            "guardian_email": forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email", "placeholder": "guardian@example.com"}),
             "counsellor_observations": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
             "recommendations": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
             "counsellor_notes": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
@@ -69,6 +73,58 @@ class AssessmentRegistrationForm(forms.ModelForm):
             self.fields["centre"].queryset = centres_queryset
         if self.instance and self.instance.consent_status == Assessment.ConsentStatus.GRANTED:
             self.fields["record_consent"].initial = True
+
+    def clean(self):
+        cleaned_data = super().clean()
+        dob = cleaned_data.get("date_of_birth")
+        if dob:
+            today = timezone.localdate()
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+            if age < 0 or age > 100:
+                self.add_error("date_of_birth", "Please enter a valid date of birth.")
+            if age < 18 and not (cleaned_data.get("guardian_name") or "").strip():
+                self.add_error("guardian_name", "Parent / Guardian name is mandatory for minors under 18 years.")
+        return cleaned_data
+
+
+class AssessmentProfileEditForm(forms.ModelForm):
+    """Allows authorized staff to update student photo, phone, address, guardian & remarks."""
+    class Meta:
+        model = Assessment
+        fields = [
+            "student_name",
+            "date_of_birth",
+            "gender",
+            "student_photo",
+            "student_phone",
+            "student_address",
+            "guardian_name",
+            "guardian_relationship",
+            "guardian_phone",
+            "guardian_email",
+            "assessment_date",
+            "counsellor_observations",
+            "recommendations",
+            "parent_feedback",
+            "follow_up_date",
+        ]
+        widgets = {
+            "date_of_birth": forms.DateInput(attrs={"type": "date", "class": "form-control", "autocomplete": "bday"}),
+            "assessment_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "follow_up_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "student_name": forms.TextInput(attrs={"class": "form-control", "autocomplete": "name"}),
+            "gender": forms.Select(attrs={"class": "form-select"}),
+            "student_photo": forms.ClearableFileInput(attrs={"class": "form-control", "accept": "image/jpeg,image/png"}),
+            "student_phone": forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel", "class": "form-control", "placeholder": "Student mobile number"}),
+            "student_address": forms.Textarea(attrs={"class": "form-control", "rows": 2, "autocomplete": "street-address", "placeholder": "City, District, State, PIN"}),
+            "guardian_name": forms.TextInput(attrs={"class": "form-control"}),
+            "guardian_relationship": forms.TextInput(attrs={"class": "form-control"}),
+            "guardian_phone": forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "tel", "class": "form-control"}),
+            "guardian_email": forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}),
+            "counsellor_observations": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+            "recommendations": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+            "parent_feedback": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+        }
 
     def clean(self):
         cleaned_data = super().clean()
@@ -132,12 +188,27 @@ class FingerprintReviewForm(forms.Form):
         super().__init__(*args, **kwargs)
         for crop in crops:
             field_name = f"pattern_{crop.finger}"
+            subtype_name = f"subtype_{crop.finger}"
+            ridge_name = f"ridge_{crop.finger}"
             notes_name = f"notes_{crop.finger}"
             self.fields[field_name] = forms.ChoiceField(
                 choices=FingerprintCrop.PatternClassification.choices,
                 initial=crop.pattern,
                 label=crop.get_finger_display(),
                 widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
+            )
+            self.fields[subtype_name] = forms.CharField(
+                required=False,
+                max_length=16,
+                initial=crop.pattern_subtype,
+                widget=forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "Code e.g. W2, UL, RL, AS"}),
+            )
+            self.fields[ridge_name] = forms.IntegerField(
+                required=False,
+                min_value=0,
+                max_value=45,
+                initial=crop.ridge_count,
+                widget=forms.NumberInput(attrs={"class": "form-control form-control-sm", "min": 0, "max": 45, "placeholder": "RC (0-45)"}),
             )
             self.fields[notes_name] = forms.CharField(
                 required=False,

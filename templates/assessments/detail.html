@@ -61,9 +61,9 @@
         {% if assessment.status == 'REVIEWED' or assessment.status == 'REPORT_GENERATED' %}
         <form method="post" action="{% url 'assessments:generate_report' assessment.reference %}" class="d-inline" id="top-generate-report-form">
           {% csrf_token %}
-          <input type="hidden" name="schema" value="v3">
+          <input type="hidden" name="schema" value="dmit_34">
           <button type="submit" class="btn btn-primary">
-            Generate V3 Report PDF
+            Generate 34-Page DMIT Report PDF
           </button>
         </form>
         {% endif %}
@@ -181,7 +181,8 @@
         <div class="col-md-6">
           <label for="report-schema-select" class="form-label small fw-semibold mb-1">Report Edition</label>
           <select id="report-schema-select" name="schema" class="form-select form-select-sm"{% if not latest_questionnaire or latest_questionnaire.status != 'COMPLETED' or crops.count < 10 %} aria-describedby="report-incomplete-hint"{% endif %}>
-            <option value="v3" selected>TeacherMitra V3 Complete Report (Default)</option>
+            <option value="dmit_34" selected>34-Page Classic Illustrated DMIT Report (Default)</option>
+            <option value="v3">TeacherMitra V3 Complete Report</option>
             <option value="v3_34page">34-Page Illustrated Report — English / Bengali</option>
             <option value="v2">Legacy Report (v2 / v12 Archive)</option>
           </select>
@@ -216,7 +217,9 @@
         <div class="list-group-item d-flex justify-content-between align-items-center py-3">
           <div>
             <span class="fw-bold">Version {{ rep.version }}.0</span>
-            {% if rep.summary_data.work_package_edition == 'v3.4-final-34page' %}
+            {% if rep.summary_data.work_package_edition == 'v4.0-dmit-classic-34page' %}
+            <span class="badge bg-primary text-white ms-1">34-Page DMIT Illustrated</span>
+            {% elif rep.summary_data.work_package_edition == 'v3.4-final-34page' %}
             <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1">34-Page Illustrated</span>
             {% elif rep.summary_data.report_schema_version == 'v2' %}
             <span class="badge bg-secondary-subtle text-secondary border ms-1">Legacy v2</span>
@@ -230,7 +233,21 @@
               <span>Download PDF<span class="visually-hidden"> for Version {{ rep.version }}.0</span></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-              <li><h6 class="dropdown-header">TeacherMitra V3 Complete Report (Default)</h6></li>
+              <li><h6 class="dropdown-header">34-Page Classic Illustrated DMIT Report (Recommended)</h6></li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=dmit_34" target="_blank" rel="noopener noreferrer">
+                  <span class="badge bg-primary text-white">DMIT EN</span>
+                  <span>34-Page DMIT Report — English<span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=bn&amp;schema=dmit_34" target="_blank" rel="noopener noreferrer">
+                  <span class="badge bg-success text-white">DMIT BN</span>
+                  <span>34-Page DMIT Report — <span lang="bn">বাংলা</span><span class="visually-hidden"> (Version {{ rep.version }}.0)</span></span>
+                </a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li><h6 class="dropdown-header">TeacherMitra V3 Complete Report</h6></li>
               <li>
                 <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'assessments:report_download' assessment.reference rep.version %}?lang=en&amp;schema=v3" target="_blank" rel="noopener noreferrer">
                   <span class="badge bg-primary-subtle text-primary border border-primary-subtle">EN</span>
@@ -438,7 +455,10 @@
     </div>
 
     <div class="panel mb-4">
-      <h3 class="mb-3">Student Profile</h3>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Student Profile</h3>
+        <a href="{% url 'assessments:edit' assessment.reference %}" class="btn btn-sm btn-outline-primary">Edit Profile</a>
+      </div>
       <dl class="detail-grid">
         <div>
           <dt>Full Name</dt>
@@ -456,6 +476,18 @@
           <dt>Gender</dt>
           <dd>{{ assessment.get_gender_display }}</dd>
         </div>
+        {% if assessment.student_phone %}
+        <div>
+          <dt>Student Mobile</dt>
+          <dd>{{ assessment.student_phone }}</dd>
+        </div>
+        {% endif %}
+        {% if assessment.student_address %}
+        <div>
+          <dt>Address</dt>
+          <dd>{{ assessment.student_address }}</dd>
+        </div>
+        {% endif %}
         <div>
           <dt>Assessment Centre</dt>
           <dd>{{ assessment.centre.name }} ({{ assessment.centre.code }})</dd>

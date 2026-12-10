@@ -7,6 +7,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("register/", views.assessment_create, name="create"),
     path("<str:reference>/", views.assessment_detail, name="detail"),
+    path("<str:reference>/edit/", views.assessment_edit, name="edit"),
     path("<str:reference>/consent/", views.consent_review, name="consent_review"),
     path("<str:reference>/print-sheet/", views.printable_sheet_download, name="print_sheet"),
     path("<str:reference>/upload-sheet/", views.sheet_upload, name="upload_sheet"),
