@@ -43,6 +43,7 @@ def payload(partner, *, admin=False):
         "profile": DraftSerializer(partner).data,
         "completion": progress["percent"], "complete": progress["complete"],
         "missing_fields": progress["missing_fields"], "missing_documents": progress["missing_documents"],
+        "rejected_count": progress["rejected_count"], "has_rejected_documents": progress["has_rejected_documents"],
         "requirements": [{"code": item["code"], "label": item["label"]} for item in progress["requirements"]],
         "feedback": partner.review_feedback, "submitted_at": partner.submitted_at, "reviewed_at": partner.reviewed_at,
         "documents": [{"id": doc.pk, "document_type": doc.document_type, "status": doc.status,

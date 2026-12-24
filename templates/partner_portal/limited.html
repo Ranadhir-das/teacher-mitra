@@ -1,6 +1,6 @@
 {% extends 'partner_portal/base.html' %}
-{% block title %}Partner onboarding{% endblock %}
-{% block portal_topbar_title %}Partner Onboarding{% endblock %}
+{% block title %}Partner dashboard{% endblock %}
+{% block portal_topbar_title %}Partner Dashboard{% endblock %}
 {% block portal_content %}
 <div class="page-heading">
   <div>
@@ -8,35 +8,75 @@
     <h1>Complete your onboarding</h1>
     <p>Finish your business profile and upload required KYC documents to unlock your full TeacherMitra Partner workspace.</p>
   </div>
+  {% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}
+  <span class="badge-status status-changes_required"><span class="badge-dot" aria-hidden="true"></span>Action required &middot; Re-upload doc</span>
+  {% else %}
   <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
+  {% endif %}
 </div>
+
+{# ── Prominent Rejected-Document Alert directly on Dashboard ── #}
+{% if progress.rejected_documents %}
+<section class="onb-action-banner mb-4" role="alert" aria-labelledby="dash-rejected-heading">
+  <div class="onb-action-banner-head">
+    <span class="onb-action-banner-icon" aria-hidden="true">
+      {% include "components/icon.html" with name="alert" class="status-msg-icon" %}
+    </span>
+    <div class="min-w-0 flex-grow-1">
+      <h2 id="dash-rejected-heading" class="onb-action-banner-title">
+        Action required: {{ progress.rejected_count }} KYC document{{ progress.rejected_count|pluralize }} rejected
+      </h2>
+      <p class="onb-action-banner-copy mb-0">
+        Please re-upload a clear replacement so our administrators can finish approving your partner account.
+      </p>
+    </div>
+  </div>
+  <ul class="onb-rejected-list">
+    {% for rdoc in progress.rejected_documents %}
+    <li class="onb-rejected-item">
+      <div class="min-w-0">
+        <strong class="d-block">{{ rdoc.label }}</strong>
+        {% if rdoc.reason %}
+        <span class="onb-rejected-reason">Reviewer feedback: {{ rdoc.reason }}</span>
+        {% else %}
+        <span class="onb-rejected-reason">Please upload a clear, readable replacement scan.</span>
+        {% endif %}
+      </div>
+      <a class="btn btn-sm btn-danger flex-shrink-0" href="{% url 'partner-portal:onboarding' %}#doc-card-{{ rdoc.code }}">
+        Re-upload &rarr;
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 {# ── Visual 4-step journey tracker ── #}
 <ol class="onb-journey mb-4" aria-label="Partner onboarding stages">
   <li class="onb-journey-item is-done">
     <span class="onb-journey-num" aria-hidden="true">&#10003;</span>
-    <div>
+    <div class="min-w-0">
       <strong>Account Created</strong>
       <small>Login &amp; partner code ready</small>
     </div>
   </li>
-  <li class="onb-journey-item {% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}is-done{% elif partner.status in 'REGISTERED,ONBOARDING,CHANGES_REQUIRED' %}is-current{% endif %}">
-    <span class="onb-journey-num" aria-hidden="true">{% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}&#10003;{% else %}2{% endif %}</span>
-    <div>
+  <li class="onb-journey-item {% if progress.has_rejected_documents %}is-error{% elif partner.status == 'ACTIVE' or partner.status == 'SUBMITTED' and progress.complete %}is-done{% elif partner.status in 'REGISTERED,ONBOARDING,CHANGES_REQUIRED' %}is-current{% endif %}">
+    <span class="onb-journey-num" aria-hidden="true">{% if progress.has_rejected_documents %}!{% elif partner.status == 'ACTIVE' or partner.status == 'SUBMITTED' and progress.complete %}&#10003;{% else %}2{% endif %}</span>
+    <div class="min-w-0">
       <strong>Profile &amp; KYC Docs</strong>
-      <small>{{ progress.percent }}% complete</small>
+      <small>{% if progress.has_rejected_documents %}{{ progress.rejected_count }} doc rejected{% else %}{{ progress.percent }}% complete{% endif %}</small>
     </div>
   </li>
-  <li class="onb-journey-item {% if partner.status == 'ACTIVE' %}is-done{% elif partner.status == 'SUBMITTED' %}is-current{% elif partner.status == 'REJECTED' %}is-error{% endif %}">
+  <li class="onb-journey-item {% if partner.status == 'ACTIVE' %}is-done{% elif partner.status == 'SUBMITTED' and not progress.has_rejected_documents %}is-current{% elif partner.status == 'REJECTED' %}is-error{% endif %}">
     <span class="onb-journey-num" aria-hidden="true">{% if partner.status == 'ACTIVE' %}&#10003;{% elif partner.status == 'REJECTED' %}!{% else %}3{% endif %}</span>
-    <div>
+    <div class="min-w-0">
       <strong>Admin Verification</strong>
-      <small>{% if partner.status == 'SUBMITTED' %}In review{% elif partner.status == 'CHANGES_REQUIRED' %}Updates requested{% elif partner.status == 'REJECTED' %}Declined{% else %}Pending submission{% endif %}</small>
+      <small>{% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}Waiting for re-upload{% elif partner.status == 'SUBMITTED' %}In review{% elif partner.status == 'CHANGES_REQUIRED' %}Updates requested{% elif partner.status == 'REJECTED' %}Declined{% else %}Pending submission{% endif %}</small>
     </div>
   </li>
   <li class="onb-journey-item {% if partner.status == 'ACTIVE' %}is-done{% endif %}">
     <span class="onb-journey-num" aria-hidden="true">4</span>
-    <div>
+    <div class="min-w-0">
       <strong>Portal Activated</strong>
       <small>Referrals &amp; tracking live</small>
     </div>
@@ -45,19 +85,17 @@
 
 <section class="panel onboarding-progress-panel">
   <div class="onboarding-progress-header">
-    <div>
+    <div class="min-w-0">
       <h2 class="mb-1">Onboarding progress</h2>
-      <p class="small text-secondary mb-0">Partner code: <span class="font-monospace fw-semibold">{{ partner.partner_code }}</span></p>
+      <p class="small text-secondary mb-0">Partner code: <span class="font-monospace fw-semibold">{{ partner.partner_code }}</span> &middot; {{ progress.verified_count }}/{{ progress.required_doc_count }} required docs verified</p>
     </div>
-    <span class="progress-percent">{{ progress.percent }}%</span>
+    <span class="progress-percent" aria-hidden="true">{{ progress.percent }}%</span>
   </div>
 
-  <div class="progress my-3" role="progressbar" aria-label="Onboarding completion"
+  <div class="progress onb-progress-track my-3" role="progressbar" aria-label="Onboarding completion"
        aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-    <div class="progress-bar {% if progress.percent == 100 %}bg-success{% endif %}"
-         style="width:{{ progress.percent }}%">
-      {{ progress.percent }}%
-    </div>
+    <div class="progress-bar {% if progress.percent == 100 %}bg-success{% elif progress.has_rejected_documents %}bg-warning{% endif %}"
+         style="width:{{ progress.percent }}%"></div>
   </div>
 
   {% if partner.review_feedback %}
@@ -67,10 +105,18 @@
   </div>
   {% endif %}
 
-  {% if partner.status == 'SUBMITTED' %}
+  {% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}
+  <div class="onboarding-status-message status-changes">
+    {% include "components/icon.html" with name="edit" class="status-msg-icon" %}
+    <div class="min-w-0">
+      <strong>Replacement document needed</strong>
+      <p class="mb-0">One or more of your KYC documents need a clearer upload. Open your onboarding page to upload the replacement file directly.</p>
+    </div>
+  </div>
+  {% elif partner.status == 'SUBMITTED' %}
   <div class="onboarding-status-message status-submitted">
     {% include "components/icon.html" with name="check" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Submission received</strong>
       <p class="mb-0">Your application is currently being verified by our team. Profile and document edits are temporarily locked during review.</p>
     </div>
@@ -78,7 +124,7 @@
   {% elif partner.status == 'REJECTED' %}
   <div class="onboarding-status-message status-rejected">
     {% include "components/icon.html" with name="alert" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Application rejected</strong>
       <p class="mb-0">Please review the feedback above or contact TeacherMitra support if you believe this decision needs review.</p>
     </div>
@@ -86,7 +132,7 @@
   {% elif partner.status == 'CHANGES_REQUIRED' %}
   <div class="onboarding-status-message status-changes">
     {% include "components/icon.html" with name="edit" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Changes requested</strong>
       <p class="mb-0">Please update the requested fields or replace any rejected documents, then resubmit your onboarding.</p>
     </div>
@@ -110,7 +156,7 @@
 
     {% if progress.missing_document_labels %}
     <div class="onb-remaining-box">
-      <h3>Required documents to upload</h3>
+      <h3>{% if progress.has_rejected_documents %}Documents requiring upload / replacement{% else %}Required documents to upload{% endif %}</h3>
       <ul>
         {% for label in progress.missing_document_labels %}
         <li>{{ label }}</li>
@@ -122,9 +168,15 @@
   {% endif %}
 
   <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
+    {% if progress.has_rejected_documents %}
+    <a class="btn btn-danger" href="{% url 'partner-portal:onboarding' %}#documents-step">
+      Re-upload rejected document &rarr;
+    </a>
+    {% else %}
     <a class="btn btn-primary" href="{% url 'partner-portal:onboarding' %}">
       {% if partner.status == 'SUBMITTED' %}View submitted onboarding{% elif partner.status == 'CHANGES_REQUIRED' %}Update &amp; resubmit onboarding &rarr;{% else %}Continue onboarding &rarr;{% endif %}
     </a>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

@@ -8,8 +8,48 @@
     <h1>Partner onboarding</h1>
     <p>Complete your business profile and upload required KYC documents. You can save your draft and resume anytime.</p>
   </div>
+  {% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}
+  <span class="badge-status status-changes_required"><span class="badge-dot" aria-hidden="true"></span>Action required &middot; Re-upload doc</span>
+  {% else %}
   <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
+  {% endif %}
 </div>
+
+{# ── High-visibility Action Banner whenever ANY document was rejected by an administrator ── #}
+{% if progress.rejected_documents %}
+<section class="onb-action-banner mb-4" role="alert" aria-labelledby="rejected-docs-banner-heading">
+  <div class="onb-action-banner-head">
+    <span class="onb-action-banner-icon" aria-hidden="true">
+      {% include "components/icon.html" with name="alert" class="status-msg-icon" %}
+    </span>
+    <div class="min-w-0 flex-grow-1">
+      <h2 id="rejected-docs-banner-heading" class="onb-action-banner-title">
+        Action required: {{ progress.rejected_count }} document{{ progress.rejected_count|pluralize }} rejected by reviewer
+      </h2>
+      <p class="onb-action-banner-copy mb-0">
+        Your verified documents remain approved. Upload a clearer replacement for each rejected document below so our team can finish approving your account.
+      </p>
+    </div>
+  </div>
+  <ul class="onb-rejected-list">
+    {% for rdoc in progress.rejected_documents %}
+    <li class="onb-rejected-item">
+      <div class="min-w-0">
+        <strong class="d-block">{{ rdoc.label }}</strong>
+        {% if rdoc.reason %}
+        <span class="onb-rejected-reason">Reviewer feedback: {{ rdoc.reason }}</span>
+        {% else %}
+        <span class="onb-rejected-reason">Please upload a clear, readable replacement scan.</span>
+        {% endif %}
+      </div>
+      <a class="btn btn-sm btn-danger flex-shrink-0" href="#doc-card-{{ rdoc.code }}">
+        Re-upload now &darr;
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 <nav class="onboarding-steps mb-4" aria-label="Onboarding steps">
   <a href="#profile-step" class="onboarding-step {% if progress.profile_complete %}is-done{% else %}is-active{% endif %}">
@@ -19,35 +59,41 @@
       <small>{% if progress.profile_complete %}Completed{% else %}{{ progress.missing_fields|length }} field{{ progress.missing_fields|length|pluralize }} left{% endif %}</small>
     </span>
   </a>
-  <a href="#documents-step" class="onboarding-step {% if progress.documents_complete %}is-done{% elif progress.profile_complete %}is-active{% endif %}">
-    <span class="onb-step-badge" aria-hidden="true">{% if progress.documents_complete %}&#10003;{% else %}2{% endif %}</span>
+  <a href="#documents-step" class="onboarding-step {% if progress.has_rejected_documents %}is-error{% elif progress.documents_complete %}is-done{% elif progress.profile_complete %}is-active{% endif %}">
+    <span class="onb-step-badge" aria-hidden="true">{% if progress.has_rejected_documents %}!{% elif progress.documents_complete %}&#10003;{% else %}2{% endif %}</span>
     <span class="onb-step-copy">
       <strong>KYC Documents</strong>
-      <small>{% if progress.documents_complete %}All {{ progress.required_doc_count }} ready{% else %}{{ progress.missing_documents|length }} document{{ progress.missing_documents|length|pluralize }} left{% endif %}</small>
+      <small>{% if progress.has_rejected_documents %}{{ progress.rejected_count }} rejected &mdash; re-upload{% elif progress.documents_complete %}All {{ progress.required_doc_count }} ready{% else %}{{ progress.missing_documents|length }} document{{ progress.missing_documents|length|pluralize }} left{% endif %}</small>
     </span>
   </a>
-  <a href="#review-step" class="onboarding-step {% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}is-done{% elif progress.complete %}is-active{% endif %}">
-    <span class="onb-step-badge" aria-hidden="true">{% if partner.status == 'SUBMITTED' or partner.status == 'ACTIVE' %}&#10003;{% else %}3{% endif %}</span>
+  <a href="#review-step" class="onboarding-step {% if partner.status == 'ACTIVE' or partner.status == 'SUBMITTED' and not progress.has_rejected_documents %}is-done{% elif progress.complete or progress.has_rejected_documents %}is-active{% endif %}">
+    <span class="onb-step-badge" aria-hidden="true">{% if partner.status == 'ACTIVE' or partner.status == 'SUBMITTED' and not progress.has_rejected_documents %}&#10003;{% else %}3{% endif %}</span>
     <span class="onb-step-copy">
       <strong>Review &amp; Submit</strong>
-      <small>{% if partner.status == 'SUBMITTED' %}Submitted for review{% elif partner.status == 'ACTIVE' %}Approved{% elif progress.complete %}Ready to submit{% else %}Finish steps 1 &amp; 2{% endif %}</small>
+      <small>{% if partner.status == 'ACTIVE' %}Approved{% elif partner.status == 'SUBMITTED' and progress.has_rejected_documents %}Awaiting re-upload{% elif partner.status == 'SUBMITTED' %}Submitted for review{% elif progress.complete %}Ready to submit{% else %}Finish steps 1 &amp; 2{% endif %}</small>
     </span>
   </a>
 </nav>
 
 <section class="panel onboarding-progress-panel mb-4">
   <div class="onboarding-progress-header">
-    <div>
+    <div class="min-w-0">
       <h2 class="mb-1">Completion</h2>
       <p class="small text-secondary mb-0">
-        {% if progress.complete %}All required details and documents are in place.{% else %}Finish the remaining items below to submit for administrator approval.{% endif %}
+        {% if progress.has_rejected_documents %}
+          Re-upload the rejected document{{ progress.rejected_count|pluralize }} in Step 2 below to reach 100% and complete administrator verification.
+        {% elif progress.complete %}
+          All required details and documents are in place.
+        {% else %}
+          Finish the remaining items below to submit for administrator approval.
+        {% endif %}
       </p>
     </div>
-    <span class="progress-percent">{{ progress.percent }}%</span>
+    <span class="progress-percent" aria-hidden="true">{{ progress.percent }}%</span>
   </div>
 
-  <div class="progress my-3" role="progressbar" aria-label="Onboarding completion" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-    <div class="progress-bar {% if progress.percent == 100 %}bg-success{% endif %}" style="width:{{ progress.percent }}%">{{ progress.percent }}%</div>
+  <div class="progress onb-progress-track my-3" role="progressbar" aria-label="Onboarding completion" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar {% if progress.percent == 100 %}bg-success{% elif progress.has_rejected_documents %}bg-warning{% endif %}" style="width:{{ progress.percent }}%"></div>
   </div>
 
   {% if partner.review_feedback %}
@@ -57,18 +103,26 @@
   </div>
   {% endif %}
 
-  {% if partner.status == 'SUBMITTED' %}
+  {% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}
+  <div class="onboarding-status-message status-changes mb-0">
+    {% include "components/icon.html" with name="edit" class="status-msg-icon" %}
+    <div class="min-w-0">
+      <strong>Replacement document needed</strong>
+      <p class="mb-0">Your profile details and verified documents remain locked for safety. Use the red card{{ progress.rejected_count|pluralize }} in Step 2 below to upload a clearer scan.</p>
+    </div>
+  </div>
+  {% elif partner.status == 'SUBMITTED' %}
   <div class="onboarding-status-message status-submitted mb-0">
     {% include "components/icon.html" with name="check" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Submitted for review</strong>
-      <p class="mb-0">Your application is currently being reviewed by our team. Profile changes and document uploads are temporarily locked.</p>
+      <p class="mb-0">Your application is currently being reviewed by our team. Profile changes and document uploads are temporarily locked while verification is underway.</p>
     </div>
   </div>
   {% elif partner.status == 'ACTIVE' %}
   <div class="onboarding-status-message status-submitted mb-0">
     {% include "components/icon.html" with name="check" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Onboarding approved</strong>
       <p class="mb-0">Your partner account is active. Manage day-to-day contact info from your <a href="{% url 'partner-portal:profile' %}">Partner Profile</a>.</p>
     </div>
@@ -76,7 +130,7 @@
   {% elif partner.status == 'REJECTED' %}
   <div class="onboarding-status-message status-rejected mb-0">
     {% include "components/icon.html" with name="alert" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Application rejected</strong>
       <p class="mb-0">Your application was not approved. Please contact TeacherMitra support if you need assistance.</p>
     </div>
@@ -84,7 +138,7 @@
   {% elif partner.status == 'CHANGES_REQUIRED' %}
   <div class="onboarding-status-message status-changes mb-0">
     {% include "components/icon.html" with name="edit" class="status-msg-icon" %}
-    <div>
+    <div class="min-w-0">
       <strong>Changes requested</strong>
       <p class="mb-0">Please address the feedback above, replace any rejected documents, and submit your onboarding again.</p>
     </div>
@@ -94,15 +148,20 @@
 
 <section class="panel mb-4" id="profile-step">
   <div class="onb-section-head mb-3">
-    <div>
+    <div class="min-w-0">
       <h2 class="mb-1">1. Business &amp; tax profile</h2>
       <p class="text-secondary mb-0">Provide your organization details, registered address, and applicable tax information. Required documents update automatically based on your partner type and tax selection.</p>
     </div>
-    {% if progress.profile_complete %}
-    <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Profile complete</span>
-    {% else %}
-    <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>In progress</span>
-    {% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if not can_edit %}
+      <span class="badge-status status-inactive"><span class="badge-dot" aria-hidden="true"></span>Read-only</span>
+      {% endif %}
+      {% if progress.profile_complete %}
+      <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Profile complete</span>
+      {% else %}
+      <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>In progress</span>
+      {% endif %}
+    </div>
   </div>
 
   <form method="post" id="partner-onboarding-profile-form">
@@ -110,7 +169,7 @@
     {% if form.non_field_errors %}
     <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
     {% endif %}
-    <fieldset {% if not can_edit %}disabled{% endif %}>
+    <fieldset class="onb-profile-fieldset" {% if not can_edit %}disabled{% endif %}>
       <div class="onb-form-group mb-4">
         <h3 class="onb-group-title">Organization &amp; contact</h3>
         <div class="lead-form-grid">
@@ -154,11 +213,13 @@
 
 <section class="panel mb-4" id="documents-step">
   <div class="onb-section-head mb-3">
-    <div>
+    <div class="min-w-0">
       <h2 class="mb-1">2. Required KYC documents</h2>
       <p class="text-secondary mb-0">Upload clear PDF, PNG, or JPEG scans up to 10 MB each. Files are stored in encrypted private storage accessible only to you and authorized reviewers.</p>
     </div>
-    {% if progress.documents_complete %}
+    {% if progress.has_rejected_documents %}
+    <span class="badge-status status-rejected"><span class="badge-dot" aria-hidden="true"></span>{{ progress.rejected_count }} rejected &mdash; replace below</span>
+    {% elif progress.documents_complete %}
     <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Documents ready</span>
     {% else %}
     <span class="badge-status status-pending"><span class="badge-dot" aria-hidden="true"></span>{{ progress.missing_documents|length }} required left</span>
@@ -167,9 +228,9 @@
 
   <div class="onb-doc-grid">
     {% for item in progress.requirements %}
-    <article class="onb-doc-card {% if item.document and item.document.status == 'VERIFIED' %}is-verified{% elif item.document and item.document.status == 'REJECTED' %}is-rejected{% elif item.document %}is-uploaded{% else %}is-missing{% endif %}">
+    <article id="doc-card-{{ item.code }}" class="onb-doc-card {% if item.document and item.document.status == 'VERIFIED' %}is-verified{% elif item.document and item.document.status == 'REJECTED' %}is-rejected{% elif item.document %}is-uploaded{% else %}is-missing{% endif %}">
       <div class="onb-doc-head">
-        <div class="min-w-0">
+        <div class="min-w-0 flex-grow-1">
           <strong class="onb-doc-title">{{ item.label }}</strong>
           <div class="mt-1">
             {% if item.document %}
@@ -189,26 +250,34 @@
 
       {% if item.document and item.document.file %}
       <div class="onb-doc-meta">
-        {% include "components/icon.html" with name="file" class="nav-icon icon-sm" %}
-        <span class="text-truncate">{{ item.document.original_name }}</span>
-        {% if item.document.size %}<span class="text-secondary">&middot; {{ item.document.size|filesizeformat }}</span>{% endif %}
+        {% include "components/icon.html" with name="file" class="nav-icon icon-sm flex-shrink-0" %}
+        <span class="onb-doc-filename" title="{{ item.document.original_name }}">{{ item.document.original_name }}</span>
+        {% if item.document.size %}<span class="onb-doc-size flex-shrink-0">&middot; {{ item.document.size|filesizeformat }}</span>{% endif %}
       </div>
       {% endif %}
 
-      {% if item.document and item.document.rejection_reason %}
-      <div class="alert alert-danger py-2 px-3 small my-2 mb-0" role="alert">
+      {% if item.document and item.document.status == 'REJECTED' %}
+      <div class="onb-doc-rejection-box" role="alert">
+        <strong>Reviewer feedback:</strong>
+        <span>{% if item.document.rejection_reason %}{{ item.document.rejection_reason|linebreaksbr }}{% else %}Please upload a clear, readable scan of this document.{% endif %}</span>
+      </div>
+      {% elif item.document and item.document.rejection_reason %}
+      <div class="onb-doc-rejection-box" role="alert">
         <strong>Reviewer feedback:</strong> {{ item.document.rejection_reason|linebreaksbr }}
       </div>
       {% endif %}
 
-      {% if can_edit %}
-      <form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="onb-inline-upload mt-3">
+      {% if can_edit or partner.status == 'SUBMITTED' and item.document and item.document.status == 'REJECTED' %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="onb-inline-upload mt-auto pt-2">
         {% csrf_token %}
         <input type="hidden" name="document_type" value="{{ item.code }}">
+        {% if item.document and item.document.status == 'REJECTED' %}
+        <div class="onb-replace-hint w-100">Upload a clearer PDF, PNG, or JPEG scan (max 10 MB) to replace the rejected file:</div>
+        {% endif %}
         <label class="visually-hidden" for="file-{{ item.code }}">Choose {{ item.label }} file</label>
         <input id="file-{{ item.code }}" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required class="form-control form-control-sm">
-        <button type="submit" class="btn btn-sm {% if item.document %}btn-outline-primary{% else %}btn-primary{% endif %}">
-          {% if item.document %}Replace file{% else %}Upload file{% endif %}
+        <button type="submit" class="btn btn-sm {% if item.document and item.document.status == 'REJECTED' %}btn-danger{% elif item.document %}btn-outline-primary{% else %}btn-primary{% endif %}">
+          {% if item.document and item.document.status == 'REJECTED' %}Upload replacement{% elif item.document %}Replace file{% else %}Upload file{% endif %}
         </button>
       </form>
       {% endif %}
@@ -217,22 +286,49 @@
   </div>
 
   {# Optional Supporting Document (OTHER) #}
-  <div class="onb-extra-doc mt-4 pt-4 border-top">
+  {% if extra_documents or can_edit %}
+  <div class="onb-extra-doc mt-4 pt-4 border-top" id="doc-card-OTHER">
     <h3 class="h6 fw-bold mb-1">Optional supporting document</h3>
+    {% if can_edit %}
     <p class="small text-secondary mb-3">Have an additional registration certificate, brochure, or authorization letter? You may attach it below.</p>
+    {% elif extra_documents %}
+    <p class="small text-secondary mb-3">Additional supporting document attached to your onboarding application.</p>
+    {% endif %}
+
     {% for doc in extra_documents %}
-    <div class="onb-doc-meta mb-2 justify-content-between">
-      <div class="d-flex align-items-center gap-2 min-w-0">
-        {% include "components/icon.html" with name="file" class="nav-icon icon-sm" %}
-        <span class="text-truncate">{{ doc.original_name }}</span>
-        {% if doc.size %}<span class="text-secondary">&middot; {{ doc.size|filesizeformat }}</span>{% endif %}
-        <span class="badge-status status-{{ doc.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ doc.get_status_display }}</span>
+    <div class="onb-extra-doc-row {% if doc.status == 'REJECTED' %}is-rejected{% endif %} mb-2">
+      <div class="onb-extra-doc-info min-w-0">
+        {% include "components/icon.html" with name="file" class="nav-icon icon-sm flex-shrink-0" %}
+        <span class="onb-doc-filename" title="{{ doc.original_name }}">{{ doc.original_name }}</span>
+        {% if doc.size %}<span class="onb-doc-size flex-shrink-0">&middot; {{ doc.size|filesizeformat }}</span>{% endif %}
       </div>
-      {% if doc.file %}
-      <a class="btn btn-sm btn-outline-secondary" href="{% url 'partner-portal:onboarding-file' doc.pk %}">Download</a>
-      {% endif %}
+      <div class="onb-extra-doc-actions">
+        <span class="badge-status status-{{ doc.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ doc.get_status_display }}</span>
+        {% if doc.file %}
+        <a class="btn btn-sm btn-outline-secondary onb-doc-download" href="{% url 'partner-portal:onboarding-file' doc.pk %}">
+          {% include "components/icon.html" with name="download" class="nav-icon icon-sm" %}
+          <span>Download</span>
+        </a>
+        {% endif %}
+      </div>
     </div>
+    {% if doc.status == 'REJECTED' %}
+    <div class="onb-doc-rejection-box mb-3" role="alert">
+      <strong>Reviewer feedback:</strong>
+      <span>{% if doc.rejection_reason %}{{ doc.rejection_reason|linebreaksbr }}{% else %}Please upload a clear replacement scan.{% endif %}</span>
+    </div>
+    {% if not can_edit and partner.status == 'SUBMITTED' %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="onb-inline-upload onb-inline-upload-compact mb-3">
+      {% csrf_token %}
+      <input type="hidden" name="document_type" value="OTHER">
+      <label class="visually-hidden" for="file-OTHER-replace">Replace optional supporting document</label>
+      <input id="file-OTHER-replace" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required class="form-control form-control-sm">
+      <button type="submit" class="btn btn-sm btn-danger">Upload replacement</button>
+    </form>
+    {% endif %}
+    {% endif %}
     {% endfor %}
+
     {% if can_edit %}
     <form method="post" enctype="multipart/form-data" action="{% url 'partner-portal:onboarding-upload' %}" class="onb-inline-upload onb-inline-upload-compact">
       {% csrf_token %}
@@ -243,15 +339,18 @@
     </form>
     {% endif %}
   </div>
+  {% endif %}
 </section>
 
 <section class="panel" id="review-step">
   <div class="onb-section-head mb-3">
-    <div>
+    <div class="min-w-0">
       <h2 class="mb-1">3. Review &amp; submit</h2>
       <p class="text-secondary mb-0">Verify your saved profile and KYC checklist before sending your application to our administrators.</p>
     </div>
-    {% if progress.complete %}
+    {% if partner.status == 'SUBMITTED' and not progress.has_rejected_documents %}
+    <span class="badge-status status-submitted"><span class="badge-dot" aria-hidden="true"></span>Under review</span>
+    {% elif progress.complete %}
     <span class="badge-status status-verified"><span class="badge-dot" aria-hidden="true"></span>Ready to submit</span>
     {% endif %}
   </div>
@@ -264,12 +363,12 @@
     <div><dt>Phone</dt><dd>{{ partner.phone }}{% if partner.alternate_phone %} / {{ partner.alternate_phone }}{% endif %}</dd></div>
     <div><dt>Address</dt><dd>{% if partner.address or partner.city %}{{ partner.address }}{% if partner.city %}, {{ partner.city }}{% endif %}{% if partner.state %}, {{ partner.state }}{% endif %}{% if partner.pincode %} - {{ partner.pincode }}{% endif %}{% else %}Not provided{% endif %}</dd></div>
     <div><dt>Tax registration</dt><dd>{{ partner.get_tax_type_display|default:'Not provided' }}{% if partner.tax_type == 'NOT_APPLICABLE' and partner.tax_explanation %} &middot; {{ partner.tax_explanation|truncatechars:90 }}{% elif partner.tax_identifier %} &middot; <span class="font-monospace">{{ partner.tax_identifier }}</span>{% endif %}</dd></div>
-    <div><dt>Required documents</dt><dd>{{ progress.required_doc_count|add:"0" }} required &middot; {% if progress.documents_complete %}All uploaded{% else %}{{ progress.missing_documents|length }} remaining{% endif %}</dd></div>
+    <div><dt>Required documents</dt><dd>{{ progress.verified_count }} of {{ progress.required_doc_count }} verified{% if progress.has_rejected_documents %} &middot; <strong class="text-danger">{{ progress.rejected_count }} rejected</strong>{% elif progress.documents_complete %} &middot; All uploaded{% else %} &middot; {{ progress.missing_documents|length }} remaining{% endif %}</dd></div>
   </dl>
 
   {% if progress.missing_field_labels or progress.missing_document_labels %}
   <div class="onb-missing-callout mb-4" role="status">
-    <h3 class="h6 fw-bold mb-2">Before you submit</h3>
+    <h3 class="h6 fw-bold mb-2">{% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}Action needed to complete review{% else %}Before you submit{% endif %}</h3>
     {% if progress.missing_field_labels %}
     <p class="small mb-1"><strong>Fields to complete:</strong> {{ progress.missing_field_labels|join:', ' }}</p>
     {% endif %}
@@ -293,6 +392,11 @@
       {% endif %}
     </div>
   </form>
+  {% elif partner.status == 'SUBMITTED' and progress.has_rejected_documents %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <p class="mb-0 small text-secondary">Upload the replacement scan{{ progress.rejected_count|pluralize }} in Step 2 above &mdash; your application will stay in the administrator's review queue automatically.</p>
+    <a class="btn btn-sm btn-danger" href="#documents-step">Jump to rejected document &uarr;</a>
+  </div>
   {% elif partner.status == 'SUBMITTED' %}
   <p class="mb-0 fw-medium text-success">Submitted for administrator review.</p>
   {% endif %}

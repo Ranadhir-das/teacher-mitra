@@ -39,12 +39,21 @@ def edit(request):
 def upload(request):
     form = UploadForm(request.POST, request.FILES)
     if form.is_valid():
+        doc_type = form.cleaned_data["document_type"]
+        was_rejected = request.partner.onboarding_documents.filter(
+            document_type=doc_type,
+            deleted_at__isnull=True,
+            status="REJECTED",
+        ).exists()
         try:
-            service.upload_document(request.user, form.cleaned_data["document_type"], form.cleaned_data["file"])
+            service.upload_document(request.user, doc_type, form.cleaned_data["file"])
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
         else:
-            messages.success(request, "Document uploaded.")
+            if was_rejected:
+                messages.success(request, "Replacement document uploaded and queued for administrator verification.")
+            else:
+                messages.success(request, "Document uploaded.")
     else:
         messages.error(request, "; ".join(message for errors in form.errors.values() for message in errors))
     return redirect("partner-portal:onboarding")
@@ -117,8 +126,14 @@ def document_review(request, pk):
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
     else:
-        messages.success(
-            request,
-            f"{updated.get_document_type_display()} marked as {updated.get_status_display()}.",
-        )
+        if updated.status == "REJECTED":
+            messages.success(
+                request,
+                f"{updated.get_document_type_display()} marked as Rejected. The partner can now re-upload a replacement directly from their portal.",
+            )
+        else:
+            messages.success(
+                request,
+                f"{updated.get_document_type_display()} marked as {updated.get_status_display()}.",
+            )
     return redirect("partners:onboarding", pk=doc.partner_id)

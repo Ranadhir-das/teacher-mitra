@@ -68,9 +68,9 @@
   <div class="nav-section">
     <div class="nav-label">Portal &amp; Account</div>
     <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'onboarding' %}selected{% endif %}"
-       href="{% url 'partner-portal:onboarding' %}" data-sidebar-tooltip="Onboarding & Documents">
+       href="{% url 'partner-portal:onboarding' %}" data-sidebar-tooltip="Onboarding & KYC">
       {% include "components/icon.html" with name="onboarding" class="nav-icon" %}
-      <span class="nav-text">Onboarding &amp; KYC</span>
+      <span class="nav-text">Onboarding</span>
       {% if active_partner.status != 'ACTIVE' %}
       <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-auto nav-badge">Action</span>
       {% else %}
@@ -100,8 +100,8 @@
   <div class="sidebar-profile-card">
     <span class="avatar avatar-sm">{{ user.name|first|upper }}</span>
     <div class="user-pill-info">
-      <span class="user-pill-name">{{ active_partner.business_name|default:user.name }}</span>
-      <span class="user-pill-role">{% if active_partner %}{{ active_partner.get_status_display }} &middot; {{ active_partner.partner_code }}{% else %}Partner{% endif %}</span>
+      <span class="user-pill-name" title="{{ active_partner.business_name|default:user.name }}">{{ active_partner.business_name|default:user.name }}</span>
+      <span class="user-pill-role" title="{% if active_partner %}{{ active_partner.get_status_display }} &middot; {{ active_partner.partner_code }}{% else %}Partner{% endif %}">{% if active_partner %}{{ active_partner.get_status_display }} &middot; {{ active_partner.partner_code }}{% else %}Partner{% endif %}</span>
     </div>
   </div>
   <form method="post" action="{% url 'accounts:logout' %}">

@@ -388,3 +388,74 @@ class OnboardingTests(TransactionTestCase):
         self.assertEqual(AssessmentCentre.objects.filter(partner=self.partner).count(), 1)
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(reverse("assessments:dashboard")).status_code, 200)
+
+    def test_rejected_document_during_submitted_shows_action_banner_and_allows_targeted_reupload(self):
+        self.complete()
+        cheque = self.partner.onboarding_documents.get(document_type="CANCELLED_CHEQUE")
+        id_proof = self.partner.onboarding_documents.get(document_type="ID_ADDRESS_PROOF")
+
+        # Admin verifies one doc and rejects the other without submitting a separate "Request changes" decision
+        onboarding.review_document(self.admin, cheque.pk, "verify")
+        onboarding.review_document(
+            self.admin,
+            id_proof.pk,
+            "reject",
+            "Please upload the proper scan of this document. Its showing Blurry.",
+        )
+        self.partner.refresh_from_db()
+        self.assertEqual(self.partner.status, "SUBMITTED")
+
+        prog = onboarding.progress(self.partner)
+        self.assertTrue(prog["has_rejected_documents"])
+        self.assertEqual(prog["rejected_count"], 1)
+        self.assertEqual(prog["rejected_documents"][0]["code"], "ID_ADDRESS_PROOF")
+
+        # Partner portal dashboard & onboarding both surface the rejection clearly with replacement controls
+        self.client.force_login(self.user)
+        dash_resp = self.client.get(reverse("partner-portal:dashboard"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, "Action required: 1 KYC document rejected")
+        self.assertContains(dash_resp, "Please upload the proper scan of this document. Its showing Blurry.")
+        self.assertContains(dash_resp, "Re-upload rejected document")
+
+        onb_resp = self.client.get(reverse("partner-portal:onboarding"))
+        self.assertEqual(onb_resp.status_code, 200)
+        self.assertContains(onb_resp, "Action required: 1 document rejected by reviewer")
+        self.assertContains(onb_resp, "Please upload the proper scan of this document. Its showing Blurry.")
+        self.assertContains(onb_resp, "Upload replacement")
+        self.assertContains(onb_resp, 'id="doc-card-ID_ADDRESS_PROOF"')
+
+        # Profile and non-rejected/verified documents remain strictly locked while SUBMITTED
+        with self.assertRaises(ValidationError):
+            onboarding.save_draft(self.user, {"city": "Mumbai"})
+        with self.assertRaises(ValidationError):
+            onboarding.upload_document(self.user, "CANCELLED_CHEQUE", self.file(name="tamper.pdf"))
+
+        # Replacing the specifically REJECTED document works directly via web upload endpoint
+        upload_resp = self.client.post(
+            reverse("partner-portal:onboarding-upload"),
+            {
+                "document_type": "ID_ADDRESS_PROOF",
+                "file": self.file(name="clear_id_scan.pdf"),
+            },
+        )
+        self.assertEqual(upload_resp.status_code, 302)
+
+        id_proof.refresh_from_db()
+        cheque.refresh_from_db()
+        self.assertEqual(id_proof.status, "SUBMITTED")
+        self.assertEqual(id_proof.rejection_reason, "")
+        self.assertEqual(id_proof.original_name, "clear_id_scan.pdf")
+        self.assertEqual(cheque.status, "VERIFIED")
+        self.assertTrue(self.partner.onboarding_history.filter(action="DOCUMENT_REPLACED").exists())
+
+        prog_after = onboarding.progress(self.partner)
+        self.assertFalse(prog_after["has_rejected_documents"])
+        self.assertEqual(prog_after["percent"], 100)
+
+        # Admin verifies the newly uploaded replacement (and remaining tax doc) and approves
+        tax_doc = self.partner.onboarding_documents.get(document_type="TAX_DOCUMENT")
+        onboarding.review_document(self.admin, tax_doc.pk, "verify")
+        onboarding.review_document(self.admin, id_proof.pk, "verify")
+        approved = onboarding.review_onboarding(self.admin, self.partner.pk, "approve")
+        self.assertEqual(approved.status, "ACTIVE")

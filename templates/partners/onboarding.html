@@ -140,6 +140,13 @@
       <h2 class="mb-2">Approval decision</h2>
       <p class="small text-secondary mb-3">Approval requires a complete profile and verification of every required document.</p>
 
+      {% if partner.status == 'SUBMITTED' and progress.has_rejected_documents %}
+      <div class="alert alert-warning small mb-3" role="status">
+        <strong>{{ progress.rejected_count }} document{{ progress.rejected_count|pluralize }} rejected:</strong>
+        The partner can already re-upload replacement file{{ progress.rejected_count|pluralize }} directly from their portal. Only submit <em>Request changes</em> below if they also need to edit profile fields.
+      </div>
+      {% endif %}
+
       {% if partner.status == 'SUBMITTED' %}
       <form method="post" id="admin-decision-form">
         {% csrf_token %}

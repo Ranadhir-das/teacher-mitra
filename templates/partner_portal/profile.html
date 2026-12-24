@@ -1,13 +1,24 @@
-{% extends 'partner_portal/base.html' %}{% block title %}My profile{% endblock %}{% block portal_content %}<div class="page-heading">
-<div>
-<span class="eyebrow">{{ partner.partner_code }}</span>
-<h1><span aria-hidden="true">&#x1F464;</span> Your partner profile.</h1>
-<p>{{ partner.get_partner_type_display }}</p>
-</div>
+{% extends 'partner_portal/base.html' %}
+{% block title %}Partner profile{% endblock %}
+{% block portal_topbar_title %}Partner Profile{% endblock %}
+{% block portal_content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">{{ partner.partner_code }}</span>
+    <h1>Your partner profile</h1>
+    <p>{{ partner.get_partner_type_display }} &middot; {{ partner.business_name }}</p>
+  </div>
+  <span class="badge-status status-{{ partner.status|lower }}"><span class="badge-dot" aria-hidden="true"></span>{{ partner.get_status_display }}</span>
 </div>
 <section class="panel">
-<p class="text-secondary">Update your business contact details below. Your login email is {{ user.email }}; changing the contact email does not change your login.</p>
-<form method="post">{% csrf_token %}{{ form.non_field_errors }}<div class="lead-form-grid">{% for field in form %}{% include 'partners/field.html' %}{% endfor %}</div>
-<button class="btn btn-primary" type="submit">Save profile</button>
-</form>
-</section>{% endblock %}
+  <p class="text-secondary mb-4">Update your business contact details below. Your login email is <strong>{{ user.email }}</strong>; changing contact details here does not change your login email.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="lead-form-grid">{% for field in form %}{% include 'partners/field.html' %}{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Save profile</button>
+  </form>
+</section>
+{% endblock %}

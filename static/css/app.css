@@ -1877,6 +1877,8 @@ nav[aria-label="Breadcrumb"] {
     --bs-btn-hover-bg: #334155;
     --bs-btn-hover-border-color: #64748b;
     --bs-btn-hover-color: #fff;
+    color: var(--bs-btn-color);
+    border-color: var(--bs-btn-border-color);
 }
 
 [data-bs-theme="dark"] .bulk-toolbar {
@@ -7561,6 +7563,140 @@ body.sidebar-mobile-open {
     margin-top: 4px;
 }
 
+/* Flex & Grid min-width utility (Bootstrap 5 lacks .min-w-0) */
+.min-w-0 {
+    min-width: 0 !important;
+}
+
+/* Onboarding Progress Panel & Status Banners */
+.onboarding-progress-panel {
+    display: flex;
+    flex-direction: column;
+}
+.onboarding-progress-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.progress-percent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: #eff6ff;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    flex-shrink: 0;
+}
+.onb-progress-track {
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+.onb-progress-track .progress-bar {
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+.onboarding-status-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+.onboarding-status-message strong {
+    display: block;
+    font-size: 0.94rem;
+    margin-bottom: 2px;
+}
+.onboarding-status-message p {
+    font-size: 0.86rem;
+    opacity: 0.92;
+}
+.status-msg-icon {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* Top Action Banner for Admin-Rejected Documents */
+.onb-action-banner {
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid #fca5a5;
+    border-left: 4px solid #dc2626;
+    background: #fef2f2;
+    color: #7f1d1d;
+}
+.onb-action-banner-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.onb-action-banner-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #fee2e2;
+    color: #dc2626;
+}
+.onb-action-banner-icon .status-msg-icon {
+    margin-top: 0;
+}
+.onb-action-banner-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #991b1b;
+    margin: 0 0 3px;
+}
+.onb-action-banner-copy {
+    font-size: 0.875rem;
+    color: #7f1d1d;
+}
+.onb-rejected-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.onb-rejected-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #fecaca;
+    color: var(--ink);
+}
+.onb-rejected-reason {
+    display: block;
+    font-size: 0.84rem;
+    color: #b91c1c;
+    margin-top: 2px;
+    word-break: break-word;
+}
+
 /* Interactive 3-Step Onboarding Stepper */
 .onboarding-steps {
     display: grid;
@@ -7577,6 +7713,7 @@ body.sidebar-mobile-open {
     border: 1px solid var(--line);
     text-decoration: none;
     color: var(--ink);
+    min-width: 0;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 .onboarding-step:hover {
@@ -7613,6 +7750,18 @@ body.sidebar-mobile-open {
     background: #10b981;
     color: #fff;
 }
+.onboarding-step.is-error {
+    border-color: #fca5a5;
+    background: #fef2f2;
+}
+.onboarding-step.is-error .onb-step-badge {
+    background: #dc2626;
+    color: #fff;
+}
+.onboarding-step.is-error .onb-step-copy small {
+    color: #b91c1c;
+    font-weight: 600;
+}
 .onb-step-copy {
     min-width: 0;
 }
@@ -7645,10 +7794,21 @@ body.sidebar-mobile-open {
     border-bottom: 1px solid var(--line);
 }
 
+/* Clear read-only visual state for locked onboarding profile fields */
+.onb-profile-fieldset:disabled .field-row input:not([type="checkbox"]):not([type="radio"]),
+.onb-profile-fieldset:disabled .field-row select,
+.onb-profile-fieldset:disabled .field-row textarea {
+    background-color: #f8fafc;
+    color: #334155;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
 /* Per-Document Inline Upload Cards */
 .onb-doc-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 14px;
 }
 .onb-doc-card {
@@ -7658,14 +7818,18 @@ body.sidebar-mobile-open {
     background: var(--bg-soft, #f8fafc);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 10px;
+    min-width: 0;
+    scroll-margin-top: 90px;
 }
 .onb-doc-card.is-verified {
     border-color: #a7f3d0;
     background: #f0fdf4;
 }
 .onb-doc-card.is-rejected {
-    border-color: #fecaca;
+    border-color: #fca5a5;
+    border-width: 1.5px;
     background: #fef2f2;
 }
 .onb-doc-head {
@@ -7673,6 +7837,7 @@ body.sidebar-mobile-open {
     justify-content: space-between;
     align-items: flex-start;
     gap: 10px;
+    min-width: 0;
 }
 .onb-doc-title {
     display: block;
@@ -7689,12 +7854,74 @@ body.sidebar-mobile-open {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 10px;
-    padding: 7px 10px;
+    padding: 8px 10px;
     border-radius: 8px;
     background: var(--surface);
     border: 1px solid var(--line);
     font-size: 0.8rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+.onb-doc-filename {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.onb-doc-size {
+    color: var(--muted, #475569);
+    white-space: nowrap;
+}
+.onb-doc-rejection-box {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    word-break: break-word;
+}
+.onb-replace-hint {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #991b1b;
+}
+.onb-extra-doc-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    min-width: 0;
+    max-width: 100%;
+}
+.onb-extra-doc-row.is-rejected {
+    border-color: #fca5a5;
+    background: #fef2f2;
+}
+.onb-extra-doc-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 220px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 0.84rem;
+    overflow: hidden;
+}
+.onb-extra-doc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
 }
 .onb-inline-upload {
     display: flex;
@@ -7705,6 +7932,7 @@ body.sidebar-mobile-open {
 .onb-inline-upload input[type="file"] {
     flex: 1 1 180px;
     min-width: 0;
+    max-width: 100%;
 }
 .onb-inline-upload-compact {
     max-width: 520px;
@@ -7892,9 +8120,116 @@ body.sidebar-mobile-open {
 }
 
 /* Dark theme adjustments */
+[data-bs-theme="dark"] .status-new,
+[data-bs-theme="dark"] .status-registered,
+[data-bs-theme="dark"] .status-draft,
+[data-bs-theme="dark"] .status-started {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #93c5fd !important;
+    border-color: rgba(96, 165, 250, 0.35) !important;
+}
+[data-bs-theme="dark"] .status-active,
+[data-bs-theme="dark"] .status-approved,
+[data-bs-theme="dark"] .status-verified,
+[data-bs-theme="dark"] .status-confirmed,
+[data-bs-theme="dark"] .status-admission_confirmed,
+[data-bs-theme="dark"] .status-completed {
+    background: rgba(16, 185, 129, 0.16) !important;
+    color: #6ee7b7 !important;
+    border-color: rgba(52, 211, 153, 0.35) !important;
+}
+[data-bs-theme="dark"] .status-pending,
+[data-bs-theme="dark"] .status-onboarding,
+[data-bs-theme="dark"] .status-under_review,
+[data-bs-theme="dark"] .status-scheduled {
+    background: rgba(245, 158, 11, 0.16) !important;
+    color: #fcd34d !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+}
+[data-bs-theme="dark"] .status-submitted,
+[data-bs-theme="dark"] .status-application_submitted,
+[data-bs-theme="dark"] .status-contacted,
+[data-bs-theme="dark"] .status-interested,
+[data-bs-theme="dark"] .status-counselling,
+[data-bs-theme="dark"] .status-course_selected {
+    background: rgba(34, 197, 94, 0.16) !important;
+    color: #86efac !important;
+    border-color: rgba(74, 222, 128, 0.35) !important;
+}
+[data-bs-theme="dark"] .status-changes_required,
+[data-bs-theme="dark"] .status-changes {
+    background: rgba(249, 115, 22, 0.18) !important;
+    color: #fdba74 !important;
+    border-color: rgba(251, 146, 60, 0.38) !important;
+}
+[data-bs-theme="dark"] .status-rejected,
+[data-bs-theme="dark"] .status-cancelled,
+[data-bs-theme="dark"] .status-lost,
+[data-bs-theme="dark"] .status-not_interested,
+[data-bs-theme="dark"] .status-wrong_number,
+[data-bs-theme="dark"] .status-not_eligible,
+[data-bs-theme="dark"] .status-missed,
+[data-bs-theme="dark"] .status-suspended,
+[data-bs-theme="dark"] .status-inactive {
+    background: rgba(239, 68, 68, 0.18) !important;
+    color: #fca5a5 !important;
+    border-color: rgba(248, 113, 113, 0.38) !important;
+}
+[data-bs-theme="dark"] .progress-percent {
+    background: rgba(14, 165, 233, 0.18);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.35);
+}
+[data-bs-theme="dark"] .onb-progress-track {
+    background: #1e293b;
+}
+[data-bs-theme="dark"] .onb-action-banner {
+    background: rgba(220, 38, 38, 0.14);
+    border-color: rgba(248, 113, 113, 0.4);
+    border-left-color: #ef4444;
+    color: #fecaca;
+}
+[data-bs-theme="dark"] .onb-action-banner-icon {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+}
+[data-bs-theme="dark"] .onb-action-banner-title {
+    color: #fecaca;
+}
+[data-bs-theme="dark"] .onb-action-banner-copy {
+    color: #fde2e2;
+}
+[data-bs-theme="dark"] .onb-rejected-item {
+    background: #0f172a;
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #f8fafc;
+}
+[data-bs-theme="dark"] .onb-rejected-reason,
+[data-bs-theme="dark"] .onb-replace-hint,
+[data-bs-theme="dark"] .onboarding-step.is-error .onb-step-copy small {
+    color: #fca5a5;
+}
+[data-bs-theme="dark"] .onb-doc-rejection-box {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+}
+[data-bs-theme="dark"] .onb-doc-size,
+[data-bs-theme="dark"] .onb-step-copy small,
+[data-bs-theme="dark"] .onb-journey-item small {
+    color: #94a3b8;
+}
+[data-bs-theme="dark"] .onb-profile-fieldset:disabled .field-row input:not([type="checkbox"]):not([type="radio"]),
+[data-bs-theme="dark"] .onb-profile-fieldset:disabled .field-row select,
+[data-bs-theme="dark"] .onb-profile-fieldset:disabled .field-row textarea {
+    background-color: #0b1322;
+    color: #94a3b8;
+    border-color: #1e293b;
+}
 [data-bs-theme="dark"] .signup-steps li,
 [data-bs-theme="dark"] .onb-remaining-box,
 [data-bs-theme="dark"] .onb-doc-card,
+[data-bs-theme="dark"] .onb-extra-doc-row,
 [data-bs-theme="dark"] .admin-doc-card,
 [data-bs-theme="dark"] .admin-doc-pill {
     background: #0f172a;
@@ -7922,10 +8257,12 @@ body.sidebar-mobile-open {
     color: #e0f2fe;
 }
 [data-bs-theme="dark"] .onb-journey-item.is-error,
+[data-bs-theme="dark"] .onboarding-step.is-error,
 [data-bs-theme="dark"] .onb-doc-card.is-rejected,
+[data-bs-theme="dark"] .onb-extra-doc-row.is-rejected,
 [data-bs-theme="dark"] .admin-doc-pill.is-rejected {
     background: rgba(239, 68, 68, 0.12);
-    border-color: rgba(248, 113, 113, 0.35);
+    border-color: rgba(248, 113, 113, 0.4);
     color: #fecaca;
 }
 [data-bs-theme="dark"] .onb-missing-callout {
@@ -7955,18 +8292,23 @@ body.sidebar-mobile-open {
 }
 @media (max-width: 767.98px) {
     .onboarding-steps {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .onb-doc-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .workspace .page-footer span {
+        max-width: none;
+        text-align: left;
     }
 }
 @media (max-width: 575.98px) {
     .admin-onb-strip,
     .onb-journey,
     .signup-steps {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
+    .onb-rejected-item .btn,
     .fp-admin-card-actions,
     .fp-admin-card-actions form,
     .fp-admin-card-actions .btn {

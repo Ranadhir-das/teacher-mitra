@@ -31,6 +31,7 @@ ACTION_LABELS = {
     "REGISTERED": "Registered",
     "DRAFT_SAVED": "Draft Saved",
     "DOCUMENT_UPLOADED": "Document Uploaded",
+    "DOCUMENT_REPLACED": "Rejected Document Replaced",
     "SUBMITTED": "Submitted for Review",
     "APPROVE": "Approved",
     "CHANGES": "Changes Requested",
@@ -51,13 +52,26 @@ def progress(partner):
     if partner.partner_type not in ("INDIVIDUAL", "REFERRAL_AGENT"):
         types.append("BUSINESS_PROOF")
     types = list(dict.fromkeys(types + list(getattr(settings, "PARTNER_REQUIRED_DOCUMENT_TYPES", []))))
-    documents = {doc.document_type: doc for doc in partner.onboarding_documents.filter(deleted_at__isnull=True)}
+    all_docs = list(partner.onboarding_documents.filter(deleted_at__isnull=True))
+    documents = {doc.document_type: doc for doc in all_docs}
     missing_documents = [kind for kind in types if kind not in documents or not documents[kind].file or documents[kind].status not in ("SUBMITTED", "VERIFIED")]
     verified_count = sum(1 for kind in types if kind in documents and documents[kind].status == "VERIFIED")
     verified = verified_count == len(types)
     total = len(required) + len(types)
     completed = total - len(missing_fields) - len(missing_documents)
     labels = dict(Document.Type.choices)
+    rejected_documents = [
+        {
+            "id": doc.pk,
+            "code": doc.document_type,
+            "label": labels.get(doc.document_type, doc.get_document_type_display()),
+            "document": doc,
+            "reason": doc.rejection_reason,
+            "original_name": doc.original_name,
+        }
+        for doc in all_docs
+        if doc.status == "REJECTED"
+    ]
     return {
         "percent": round(completed * 100 / total),
         "complete": completed == total,
@@ -67,6 +81,9 @@ def progress(partner):
         "missing_field_labels": [FIELD_LABELS.get(f, f.replace("_", " ").title()) for f in missing_fields],
         "missing_documents": missing_documents,
         "missing_document_labels": [labels.get(kind, kind.replace("_", " ").title()) for kind in missing_documents],
+        "rejected_documents": rejected_documents,
+        "rejected_count": len(rejected_documents),
+        "has_rejected_documents": bool(rejected_documents),
         "verified": verified,
         "verified_count": verified_count,
         "required_doc_count": len(types),
@@ -112,10 +129,16 @@ def upload_document(actor, kind, upload):
     try:
         with transaction.atomic():
             partner = onboarding_partner(actor, for_update=True)
-            editable(partner)
             if kind not in DOCUMENT_TYPES:
                 raise ValidationError("Unsupported onboarding document type.")
             document = partner.onboarding_documents.filter(document_type=kind, deleted_at__isnull=True).first()
+            # Allow replacing a specifically REJECTED document even while onboarding status is SUBMITTED,
+            # so partners are never deadlocked waiting on a separate status change while keeping verified/submitted docs locked.
+            replacing_rejected_during_review = bool(
+                partner.status == "SUBMITTED" and document is not None and document.status == "REJECTED"
+            )
+            if not replacing_rejected_during_review:
+                editable(partner)
             old_file = document.file.name if document else ""
             previous = document.status if document else ""
             if not document:
@@ -131,6 +154,8 @@ def upload_document(actor, kind, upload):
                 partner.status = "ONBOARDING"
                 partner.save(update_fields=["status", "updated_at"])
                 event(partner, actor, "DOCUMENT_UPLOADED", "REGISTERED", f"Uploaded {document.get_document_type_display()}.")
+            elif previous == "REJECTED":
+                event(partner, actor, "DOCUMENT_REPLACED", partner.status, f"Replaced rejected {document.get_document_type_display()}.")
             if old_file:
                 transaction.on_commit(lambda: document.file.storage.delete(old_file), robust=True)
             return document
