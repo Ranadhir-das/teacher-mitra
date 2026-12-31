@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Import leads{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="crm-breadcrumb mb-3">
+  <a href="{% url 'dashboard:index' %}">Workspace</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'leads:list' %}">Leads</a>
+  <span aria-hidden="true">/</span>
+  <span>Import</span>
+</nav>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">BULK LEAD IMPORT</span>
+    <h1>Import leads</h1>
+    <p>Upload an Excel (.xlsx) or CSV (.csv) spreadsheet with student names and phone numbers.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'leads:list' %}">&larr; Back to leads</a>
+</div>
+
+{% url 'leads:list' as back_url %}
+{% url 'leads:import-sample' as sample_url %}
+{% include 'components/lead_import_workspace.html' with back_url=back_url sample_url=sample_url detail_url_name='leads:detail' %}
+{% endblock %}

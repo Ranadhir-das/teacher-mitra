@@ -26,6 +26,10 @@
     {% include "components/icon.html" with name="add" class="nav-icon" %}
     New referral
   </a>
+  <a href="{% url 'partner-portal:import' %}">
+    {% include "components/icon.html" with name="upload" class="nav-icon" %}
+    Import Excel / CSV
+  </a>
   <a href="{% url 'partner-portal:leads' %}">
     {% include "components/icon.html" with name="leads" class="nav-icon" %}
     My leads

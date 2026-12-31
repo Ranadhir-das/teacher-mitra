@@ -5,13 +5,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import DateTimeField, OuterRef, Subquery
-from django.http import Http404, HttpResponseBadRequest, StreamingHttpResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from . import services
 from .filters import filter_leads
-from .forms import LeadForm, AssignmentForm, StatusForm, NoteForm, ArchiveForm, BulkForm, TagForm, SECTIONS
+from .forms import LeadForm, LeadImportForm, AssignmentForm, StatusForm, NoteForm, ArchiveForm, BulkForm, TagForm, SECTIONS
+from .imports import build_sample_csv, build_sample_xlsx, import_leads_from_file
 from .csv_utils import safe_csv_cell
 from .models import Lead, Tag
 from .permissions import manageable_leads, visible_leads, optimized, can_create, can_assign, can_archive, is_admin
@@ -318,6 +319,63 @@ def bulk_action(request):
     if len(selected) != len(ids):
         raise PermissionDenied
     return render(request, "leads/bulk.html", {"form": form, "selected": selected})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def lead_import(request):
+    if not is_admin(request.user):
+        raise PermissionDenied("Only administrators can import leads.")
+    form = LeadImportForm(request.POST or None, request.FILES or None)
+    result = None
+    if request.method == "POST" and form.is_valid():
+        try:
+            result = import_leads_from_file(
+                request.user,
+                form.cleaned_data["file"],
+                lead_source=form.cleaned_data.get("lead_source") or Lead.Source.OTHER,
+                skip_duplicates=bool(form.cleaned_data.get("skip_duplicates", True)),
+            )
+        except ValidationError as exc:
+            form_error(form, exc)
+        else:
+            if result["imported_count"]:
+                messages.success(
+                    request,
+                    f"Imported {result['imported_count']} lead{'s' if result['imported_count'] != 1 else ''} from {result['filename']}.",
+                )
+            else:
+                messages.warning(
+                    request,
+                    "No new leads were imported. Review the duplicate or validation details below.",
+                )
+            form = LeadImportForm(
+                initial={
+                    "lead_source": form.cleaned_data.get("lead_source") or Lead.Source.OTHER,
+                    "skip_duplicates": bool(form.cleaned_data.get("skip_duplicates", True)),
+                }
+            )
+    return render(request, "leads/import.html", {"form": form, "result": result})
+
+
+@login_required
+@require_http_methods(["GET"])
+def lead_import_sample(request):
+    if not is_admin(request.user):
+        raise PermissionDenied("Only administrators can download the lead import template.")
+    fmt = (request.GET.get("format") or "xlsx").strip().lower()
+    if fmt == "csv":
+        response = HttpResponse(build_sample_csv(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="teachermitra_leads_sample.csv"'
+    else:
+        response = HttpResponse(
+            build_sample_xlsx(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="teachermitra_leads_sample.xlsx"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @login_required

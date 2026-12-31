@@ -40,7 +40,7 @@
     </a>
 
     {% if active_partner.status == 'ACTIVE' %}
-    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name in 'leads,detail,edit' %}selected{% endif %}"
+    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name in 'leads,detail,edit,import' %}selected{% endif %}"
        href="{% url 'partner-portal:leads' %}" data-sidebar-tooltip="My Leads & Students">
       {% include "components/icon.html" with name="students" class="nav-icon" %}
       <span class="nav-text">My Students</span>

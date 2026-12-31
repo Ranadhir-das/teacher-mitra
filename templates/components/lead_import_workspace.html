@@ -1,0 +1,242 @@
+<div class="lead-import-grid">
+  {# ── Left Column: File Upload Form ── #}
+  <section class="panel">
+    <h2 class="mb-1">Upload Excel or CSV file</h2>
+    <p class="text-secondary small mb-4">
+      Import multiple leads at once using only <strong>Name</strong> and <strong>Phone Number</strong> columns.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" id="lead-import-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="import-dropzone mb-3" id="import-dropzone">
+        <div class="import-dropzone-icon" aria-hidden="true">
+          {% include "components/icon.html" with name="upload" class="nav-icon" %}
+        </div>
+        <div class="import-dropzone-copy">
+          <label class="import-dropzone-title" for="{{ form.file.id_for_label }}">{{ form.file.label }} <span class="text-danger">*</span></label>
+          <p class="small text-secondary mb-2">{{ form.file.help_text }}</p>
+          {{ form.file }}
+          <div class="small text-primary fw-medium mt-2 d-none" id="import-file-selected" aria-live="polite"></div>
+          {% if form.file.errors %}<div class="mt-2">{{ form.file.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      {% if form.lead_source %}
+      {% include 'partners/field.html' with field=form.lead_source %}
+      {% endif %}
+
+      {% include 'partners/field.html' with field=form.skip_duplicates %}
+
+      <div class="d-flex flex-wrap align-items-center gap-2 pt-3 border-top">
+        <button class="btn btn-primary px-4" type="submit">
+          {% include "components/icon.html" with name="upload" class="nav-icon icon-sm me-1" %}
+          <span>Import leads</span>
+        </button>
+        <a class="btn btn-outline-secondary" href="{{ back_url }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  {# ── Right Column: Format Guide & Sample Templates ── #}
+  <aside class="panel import-guide-panel">
+    <h2 class="mb-2">Accepted format &amp; templates</h2>
+    <p class="small text-secondary mb-3">
+      Upload any <strong>.xlsx</strong> (Excel) or <strong>.csv</strong> file with a header row containing Name and Phone columns. Any additional columns are safely ignored.
+    </p>
+
+    <div class="import-column-rules mb-3">
+      <div class="import-rule-item">
+        <strong>Name column</strong>
+        <small>Accepted headers: <code>Name</code>, <code>Full Name</code>, <code>Student Name</code>, <code>Lead Name</code></small>
+      </div>
+      <div class="import-rule-item">
+        <strong>Phone / Number column</strong>
+        <small>Accepted headers: <code>Phone</code>, <code>Number</code>, <code>Mobile</code>, <code>Phone Number</code>, <code>Contact</code>, <code>WhatsApp</code> (7–15 digits)</small>
+      </div>
+    </div>
+
+    <h3 class="h6 fw-bold mb-2">Sample spreadsheet</h3>
+    <div class="table-responsive mb-3">
+      <table class="table table-sm import-sample-table mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Phone</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Aarav Sharma</td>
+            <td class="font-monospace">9876543210</td>
+          </tr>
+          <tr>
+            <td>Priya Sen</td>
+            <td class="font-monospace">9830011223</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-sm btn-outline-primary import-sample-btn" href="{{ sample_url }}?format=xlsx" download>
+        {% include "components/icon.html" with name="download" class="nav-icon icon-sm" %}
+        <span>Sample Excel (.xlsx)</span>
+      </a>
+      <a class="btn btn-sm btn-outline-secondary import-sample-btn" href="{{ sample_url }}?format=csv" download>
+        {% include "components/icon.html" with name="download" class="nav-icon icon-sm" %}
+        <span>Sample CSV (.csv)</span>
+      </a>
+    </div>
+  </aside>
+</div>
+
+{# ── Post-Import Summary & Row Report ── #}
+{% if result %}
+<section class="panel mt-4" aria-labelledby="import-summary-heading">
+  <div class="onb-section-head mb-3">
+    <div class="min-w-0">
+      <h2 id="import-summary-heading" class="mb-1">Import summary &middot; {{ result.filename }}</h2>
+      <p class="small text-secondary mb-0">Review what was imported and any rows skipped due to duplicates or validation errors.</p>
+    </div>
+    <a class="btn btn-sm btn-primary" href="{{ back_url }}">View all leads &rarr;</a>
+  </div>
+
+  <div class="import-result-kpis mb-4">
+    <div class="import-kpi-card">
+      <span class="small text-secondary">Total rows scanned</span>
+      <strong>{{ result.total_rows }}</strong>
+    </div>
+    <div class="import-kpi-card is-success">
+      <span class="small text-secondary">Imported</span>
+      <strong>{{ result.imported_count }}</strong>
+    </div>
+    <div class="import-kpi-card is-warning">
+      <span class="small text-secondary">Skipped duplicates</span>
+      <strong>{{ result.skipped_duplicate_count }}</strong>
+    </div>
+    <div class="import-kpi-card is-danger">
+      <span class="small text-secondary">Invalid rows</span>
+      <strong>{{ result.invalid_count }}</strong>
+    </div>
+  </div>
+
+  {% if result.issues %}
+  <div class="mb-4">
+    <h3 class="h6 fw-bold mb-2">Skipped &amp; invalid rows{% if result.issues_truncated %} (showing first 200){% endif %}</h3>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Row</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result.issues %}
+          <tr>
+            <td class="font-monospace">{{ row.row_number }}</td>
+            <td>{{ row.full_name }}</td>
+            <td class="font-monospace">{{ row.phone }}</td>
+            <td>
+              <span class="badge-status {% if row.status == 'duplicate' %}status-pending{% else %}status-rejected{% endif %}">
+                <span class="badge-dot" aria-hidden="true"></span>{{ row.status_label }}
+              </span>
+            </td>
+            <td class="small">{{ row.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if result.imported_leads %}
+  <div>
+    <h3 class="h6 fw-bold mb-2">Imported leads{% if result.imported_truncated %} (showing first 50 of {{ result.imported_count }}){% endif %}</h3>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Row</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lead in result.imported_leads %}
+          <tr>
+            <td class="font-monospace">{{ lead.row_number }}</td>
+            <td class="fw-medium">{{ lead.full_name }}</td>
+            <td class="font-monospace">{{ lead.phone }}</td>
+            <td>
+              {% if detail_url_name == 'partner-portal:detail' %}
+              <a href="{% url 'partner-portal:detail' lead.id %}">View &rarr;</a>
+              {% else %}
+              <a href="{% url 'leads:detail' lead.id %}">View &rarr;</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var zone = document.getElementById('import-dropzone');
+  var input = zone ? zone.querySelector('input[type="file"]') : null;
+  var info = document.getElementById('import-file-selected');
+  if (!zone || !input) return;
+
+  function showSelected(files) {
+    if (!info) return;
+    if (files && files.length) {
+      var f = files[0];
+      var kb = (f.size / 1024).toFixed(1);
+      info.textContent = 'Selected: ' + f.name + ' (' + kb + ' KB)';
+      info.classList.remove('d-none');
+    } else {
+      info.textContent = '';
+      info.classList.add('d-none');
+    }
+  }
+
+  input.addEventListener('change', function () {
+    showSelected(input.files);
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    zone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      zone.classList.add('is-dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(function (ev) {
+    zone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      zone.classList.remove('is-dragover');
+    });
+  });
+
+  zone.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      input.files = e.dataTransfer.files;
+      showSelected(input.files);
+    }
+  });
+});
+</script>

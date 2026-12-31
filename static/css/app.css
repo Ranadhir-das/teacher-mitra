@@ -8315,3 +8315,180 @@ body.sidebar-mobile-open {
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   Bulk Lead Import (Excel / CSV) — Admin & Partner Portal
+   ========================================================================== */
+.lead-import-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+.import-dropzone {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1.5px dashed #94a3b8;
+    background: var(--bg-soft, #f8fafc);
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.import-dropzone.is-dragover,
+.import-dropzone:focus-within {
+    border-color: #0284c7;
+    background: #f0f9ff;
+}
+.import-dropzone-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #e0f2fe;
+    color: #0284c7;
+}
+.import-dropzone-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.import-dropzone-title {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+}
+.import-column-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.import-rule-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-soft, #f8fafc);
+    border: 1px solid var(--line);
+}
+.import-rule-item strong {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--ink);
+    margin-bottom: 2px;
+}
+.import-rule-item small {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted, #475569);
+    line-height: 1.45;
+}
+.import-sample-table {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 0.84rem;
+}
+.import-sample-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.import-result-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.import-kpi-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft, #f8fafc);
+}
+.import-kpi-card strong {
+    display: block;
+    font-size: 1.45rem;
+    line-height: 1.2;
+    margin-top: 4px;
+    color: var(--ink);
+}
+.import-kpi-card.is-success {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+}
+.import-kpi-card.is-success strong {
+    color: #047857;
+}
+.import-kpi-card.is-warning {
+    border-color: #fde68a;
+    background: #fffbeb;
+}
+.import-kpi-card.is-warning strong {
+    color: #b45309;
+}
+.import-kpi-card.is-danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+.import-kpi-card.is-danger strong {
+    color: #b91c1c;
+}
+
+[data-bs-theme="dark"] .import-dropzone,
+[data-bs-theme="dark"] .import-rule-item,
+[data-bs-theme="dark"] .import-kpi-card {
+    background: #0f172a;
+    border-color: #334155;
+}
+[data-bs-theme="dark"] .import-dropzone.is-dragover,
+[data-bs-theme="dark"] .import-dropzone:focus-within {
+    border-color: #38bdf8;
+    background: rgba(14, 165, 233, 0.12);
+}
+[data-bs-theme="dark"] .import-dropzone-icon {
+    background: rgba(14, 165, 233, 0.2);
+    color: #38bdf8;
+}
+[data-bs-theme="dark"] .import-rule-item small {
+    color: #94a3b8;
+}
+[data-bs-theme="dark"] .import-kpi-card.is-success {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.35);
+}
+[data-bs-theme="dark"] .import-kpi-card.is-success strong {
+    color: #6ee7b7;
+}
+[data-bs-theme="dark"] .import-kpi-card.is-warning {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(251, 191, 36, 0.35);
+}
+[data-bs-theme="dark"] .import-kpi-card.is-warning strong {
+    color: #fcd34d;
+}
+[data-bs-theme="dark"] .import-kpi-card.is-danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(248, 113, 113, 0.35);
+}
+[data-bs-theme="dark"] .import-kpi-card.is-danger strong {
+    color: #fca5a5;
+}
+
+@media (max-width: 991.98px) {
+    .lead-import-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .import-result-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 575.98px) {
+    .import-dropzone {
+        flex-direction: column;
+    }
+    .import-result-kpis {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

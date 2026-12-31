@@ -103,6 +103,37 @@ class TagForm(forms.ModelForm):
         return name
 
 
+class LeadImportForm(forms.Form):
+    file = forms.FileField(
+        label="Excel (.xlsx) or CSV (.csv) file",
+        help_text="Upload a spreadsheet containing Name and Phone / Number columns (up to 2,000 rows, max 5 MB).",
+        widget=forms.ClearableFileInput(
+            attrs={
+                "accept": ".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "class": "form-control",
+            }
+        ),
+    )
+    lead_source = forms.ChoiceField(
+        choices=Lead.Source.choices,
+        initial=Lead.Source.OTHER,
+        required=False,
+        label="Lead source",
+        help_text="Applied to every lead imported from this file.",
+    )
+    skip_duplicates = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Skip duplicate phone numbers",
+        help_text="Recommended: automatically skip phone numbers that already exist in TeacherMitra or repeat inside this file.",
+    )
+
+    def __init__(self, *args, for_partner=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if for_partner:
+            self.fields.pop("lead_source", None)
+
+
 class LeadFilterForm(forms.Form):
     partner = forms.ModelChoiceField(queryset=None, to_field_name="partner_code", required=False, empty_label="All partners")
     search = forms.CharField(

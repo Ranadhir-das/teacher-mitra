@@ -8,7 +8,10 @@
     <h1>My students</h1>
     <p>Track every student referral you have introduced and monitor live admission progress.</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">+ Add student</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'partner-portal:import' %}">Import Excel / CSV</a>
+    <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">+ Add student</a>
+  </div>
 </div>
 <section class="panel mb-4">
   <form method="get" class="lead-filters">

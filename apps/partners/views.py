@@ -292,6 +292,67 @@ def review(request, pk, decision):
 
 
 @partner_required
+@require_http_methods(["GET", "POST"])
+def portal_import(request):
+    from apps.leads.forms import LeadImportForm
+    from apps.leads.imports import import_leads_from_file
+
+    form = LeadImportForm(request.POST or None, request.FILES or None, for_partner=True)
+    result = None
+    if request.method == "POST" and form.is_valid():
+        unknown = set(request.POST) - set(form.fields) - {"csrfmiddlewaretoken"}
+        if unknown:
+            form.add_error(None, "Only the displayed import fields are permitted.")
+        else:
+            try:
+                result = import_leads_from_file(
+                    request.user,
+                    form.cleaned_data["file"],
+                    partner=request.partner,
+                    skip_duplicates=bool(form.cleaned_data.get("skip_duplicates", True)),
+                )
+            except ValidationError as exc:
+                form_error(form, exc)
+            else:
+                if result["imported_count"]:
+                    messages.success(
+                        request,
+                        f"Imported {result['imported_count']} student referral{'s' if result['imported_count'] != 1 else ''} from {result['filename']}.",
+                    )
+                else:
+                    messages.warning(
+                        request,
+                        "No new referrals were imported. Review the duplicate or validation details below.",
+                    )
+                form = LeadImportForm(
+                    for_partner=True,
+                    initial={"skip_duplicates": bool(form.cleaned_data.get("skip_duplicates", True))},
+                )
+    return render(request, "partner_portal/import.html", {"partner": request.partner, "form": form, "result": result})
+
+
+@partner_required
+@require_http_methods(["GET"])
+def portal_import_sample(request):
+    from django.http import HttpResponse
+    from apps.leads.imports import build_sample_csv, build_sample_xlsx
+
+    fmt = (request.GET.get("format") or "xlsx").strip().lower()
+    if fmt == "csv":
+        response = HttpResponse(build_sample_csv(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="teachermitra_partner_leads_sample.csv"'
+    else:
+        response = HttpResponse(
+            build_sample_xlsx(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="teachermitra_partner_leads_sample.xlsx"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@partner_required
 def portal_reports(request):
     from .queries import partner_report
     return render(request, "partner_portal/reports.html", {"partner": request.partner, **partner_report(request.partner.leads.all())})
