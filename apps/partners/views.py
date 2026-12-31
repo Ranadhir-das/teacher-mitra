@@ -135,31 +135,9 @@ def portal_dashboard(request):
     if request.partner.status != "ACTIVE":
         from .onboarding import progress
         return render(request, "partner_portal/limited.html", {"partner": request.partner, "progress": progress(request.partner)})
+    from .queries import portal_dashboard_summary
     queryset = request.partner.leads.all()
-
-    # Chart data: status doughnut
-    from django.db.models import Count
-    from .statuses import PUBLIC_STATUSES
-    counts = dict(queryset.order_by().values_list("status").annotate(total=Count("id")))
-    chart_status_data = []
-    for code, (label, statuses) in PUBLIC_STATUSES.items():
-        value = sum(counts.get(s, 0) for s in statuses)
-        if value:
-            chart_status_data.append({"label": label, "value": value})
-
-    # Chart data: 30-day trend
-    from datetime import timedelta
-    from django.db.models.functions import TruncDate
-    from django.utils import timezone
-    today = timezone.localdate()
-    start = today - timedelta(days=29)
-    daily = dict(
-        queryset.filter(created_at__date__gte=start, created_at__date__lte=today)
-        .order_by().annotate(day=TruncDate("created_at"))
-        .values_list("day").annotate(total=Count("pk"))
-    )
-    trend_labels = [(start + timedelta(days=i)).strftime("%d %b") for i in range(30)]
-    trend_values = [daily.get(start + timedelta(days=i), 0) for i in range(30)]
+    summary = portal_dashboard_summary(queryset)
 
     assessments_count = 0
     recent_assessments = []
@@ -172,11 +150,10 @@ def portal_dashboard(request):
     return render(request, "partner_portal/dashboard.html", {
         "partner": request.partner,
         "cards": portal_cards(queryset),
-        "recent_leads": decorate_leads(list(queryset[:5])),
-        "chart_status_data": chart_status_data,
-        "chart_trend_data": {"labels": trend_labels, "values": trend_values},
+        "recent_leads": decorate_leads(list(queryset[:6])),
         "assessments_count": assessments_count,
         "recent_assessments": recent_assessments,
+        **summary,
     })
 
 
@@ -355,7 +332,68 @@ def portal_import_sample(request):
 @partner_required
 def portal_reports(request):
     from .queries import partner_report
-    return render(request, "partner_portal/reports.html", {"partner": request.partner, **partner_report(request.partner.leads.all())})
+    period = (request.GET.get("period") or "all").strip().lower()
+    return render(
+        request,
+        "partner_portal/reports.html",
+        {"partner": request.partner, **partner_report(request.partner.leads.all(), period=period)},
+    )
+
+
+@partner_required
+@require_http_methods(["GET"])
+def portal_reports_export(request):
+    """Download a partner-safe CSV summary of this partner's referrals only (no internal notes/staff)."""
+    import csv
+    from django.http import StreamingHttpResponse
+    from django.utils import timezone
+    from apps.leads.csv_utils import safe_csv_cell
+    from .queries import filter_report_queryset
+    from .statuses import public_status
+
+    class _Buf:
+        def write(self, value):
+            return value
+
+    period = (request.GET.get("period") or "all").strip().lower()
+    scoped, period_key, _, _ = filter_report_queryset(
+        request.partner.leads.select_related("selected_course").order_by("-created_at", "-pk"),
+        period,
+    )
+
+    def rows():
+        writer = csv.writer(_Buf())
+        yield "\ufeff" + writer.writerow([
+            "Student Name",
+            "Phone",
+            "Email",
+            "Course Interest",
+            "Progress Stage",
+            "Priority",
+            "City",
+            "State",
+            "Submitted On",
+            "Last Updated",
+        ])
+        for lead in scoped.iterator(chunk_size=500):
+            yield writer.writerow([
+                safe_csv_cell(lead.full_name),
+                safe_csv_cell(lead.phone),
+                safe_csv_cell(lead.email),
+                safe_csv_cell(lead.desired_course or (lead.selected_course.name if lead.selected_course_id else "")),
+                safe_csv_cell(public_status(lead)["label"]),
+                safe_csv_cell(lead.get_priority_display()),
+                safe_csv_cell(lead.city),
+                safe_csv_cell(lead.state),
+                timezone.localtime(lead.created_at).strftime("%Y-%m-%d %H:%M"),
+                timezone.localtime(lead.updated_at).strftime("%Y-%m-%d %H:%M"),
+            ])
+
+    response = StreamingHttpResponse(rows(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="teachermitra_partner_report_{period_key}.csv"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @manager_required

@@ -1,758 +1,394 @@
 {% extends 'partner_portal/base.html' %}{% load static %}
-
-{% block title %}Student Reports{% endblock %}
+{% block title %}Referral Reports & Analytics{% endblock %}
 {% block portal_topbar_title %}Referral Reports{% endblock %}
+
 {% block extra_head %}
 <script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
 {% endblock %}
 
 {% block portal_content %}
-
 <div class="page-heading">
-    <div>
-        <span class="eyebrow">YOUR STUDENTS, IN FOCUS</span>
-
-        <h1>Student Reports</h1>
-
-        <p>
-            Track your students from enquiry to admission.
-            Includes archived students.
-        </p>
-    </div>
-
-    <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">
-        + Add Student
+  <div>
+    <span class="eyebrow">{{ partner.business_name }} &middot; ANALYTICS</span>
+    <h1>Referral Reports &amp; Analytics</h1>
+    <p>Track conversion progress, referral velocity, course demand, and export your report.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary btn-sm import-sample-btn" href="{% url 'partner-portal:reports-export' %}?period={{ period }}" download>
+      {% include "components/icon.html" with name="download" class="nav-icon icon-sm" %}
+      <span>Export CSV</span>
     </a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'partner-portal:import' %}">Import Excel / CSV</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'partner-portal:submit' %}">+ Add Student</a>
+  </div>
 </div>
 
+{# ── Timeframe Filter Pills ── #}
+<nav class="pp-period-bar mb-4" aria-label="Report timeframe">
+  <span class="pp-period-label">Showing:</span>
+  <div class="pp-period-pills">
+    {% for key, label in period_choices %}
+    <a class="pp-period-pill {% if period == key %}is-active{% endif %}"
+       href="{% url 'partner-portal:reports' %}{% if key != 'all' %}?period={{ key }}{% endif %}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </div>
+</nav>
 
-<!-- =========================================================
-     SUMMARY CARDS
-     ========================================================= -->
+{% if not report_total %}
+<section class="panel pp-empty-report mb-4">
+  <p class="mb-2 fw-semibold">No referrals yet{% if period != 'all' %} in {{ period_label|lower }}{% endif %}.</p>
+  <p class="small text-secondary mb-3">Add a student or import an Excel/CSV file to populate your conversion funnel, trends, and course reports.</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    <a class="btn btn-sm btn-primary" href="{% url 'partner-portal:submit' %}">+ Add Student</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'partner-portal:import' %}">Import Excel / CSV</a>
+    {% if period != 'all' %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'partner-portal:reports' %}">View All Time</a>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
 
-<div class="metrics partner-report-metrics">
-
-    <div class="metric-card">
-        <span>Total Students</span>
-
-        <strong>{{ report_total }}</strong>
-
-        <small>
-            All students
-        </small>
+{# ── 5 Accurate Summary KPI Cards ── #}
+<section class="pp-report-kpis mb-4" aria-label="Report summary metrics">
+  <article class="pp-kpi-card">
+    <span class="pp-kpi-icon is-blue" aria-hidden="true">
+      {% include "components/icon.html" with name="students" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Total Students</span>
+      <strong class="pp-kpi-val">{{ report_total }}</strong>
+      <small class="pp-kpi-sub">{{ period_label }}</small>
     </div>
+  </article>
 
-
-    <div class="metric-card">
-        <span>New Students</span>
-
-        <strong>{{ trend_total }}</strong>
-
-        <small>
-            Added in last 30 days
-        </small>
+  <article class="pp-kpi-card">
+    <span class="pp-kpi-icon is-indigo" aria-hidden="true">
+      {% include "components/icon.html" with name="clock" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Active Pipeline</span>
+      <strong class="pp-kpi-val">{{ active_students }}</strong>
+      <small class="pp-kpi-sub">In progress</small>
     </div>
+  </article>
 
-
-    <div class="metric-card">
-        <span>Active Students</span>
-
-        <strong>{{ active_students|default:0 }}</strong>
-
-        <small>
-            Currently active
-        </small>
+  <article class="pp-kpi-card is-highlight">
+    <span class="pp-kpi-icon is-green" aria-hidden="true">
+      {% include "components/icon.html" with name="check" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Admissions</span>
+      <strong class="pp-kpi-val">{{ admission_students }}</strong>
+      <small class="pp-kpi-sub">Confirmed admissions</small>
     </div>
+  </article>
 
-
-    <div class="metric-card">
-        <span>Admissions</span>
-
-        <strong>{{ admission_students|default:0 }}</strong>
-
-        <small>
-            Confirmed admissions
-        </small>
+  <article class="pp-kpi-card">
+    <span class="pp-kpi-icon is-teal" aria-hidden="true">
+      {% include "components/icon.html" with name="reports" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Conversion Rate</span>
+      <strong class="pp-kpi-val">{{ conversion_rate }}%</strong>
+      <small class="pp-kpi-sub">Referrals to admission</small>
     </div>
+  </article>
 
-</div>
-
-
-<!-- =========================================================
-     CHART ROW 1
-     ========================================================= -->
-
-<div class="partner-report-grid mt-4">
-
-
-    <!-- STATUS DOUGHNUT -->
-    {% if not report_total %}<p class="text-secondary">No referrals yet. Add a student to start your report.</p>{% endif %}
-
-    <section class="panel partner-report-panel">
-
-        <div class="section-heading">
-            <div>
-                <h2>Student Status</h2>
-
-                <span>
-                    Current status of your students
-                </span>
-            </div>
-        </div>
-
-
-        <div class="partner-chart-center">
-
-            <canvas
-                id="studentStatusChart"
-                aria-label="Student status doughnut chart">
-            </canvas>
-
-        </div>
-
-
-        <div class="partner-chart-legend">
-
-            {% for row in status_rows %}
-
-            <div class="partner-legend-item">
-
-                <span
-                    class="partner-legend-dot"
-                    style="background: {{ row.color }};">
-                </span>
-
-                <span>
-                    {{ row.label }}
-                </span>
-
-                <strong>
-                    {{ row.value }}
-
-                    <small>
-                        ({{ row.percentage }}%)
-                    </small>
-                </strong>
-
-            </div>
-
-            {% endfor %}
-
-        </div>
-
-    </section>
-
-
-    <!-- STUDENT BREAKDOWN PIE -->
-
-    <section class="panel partner-report-panel">
-
-        <div class="section-heading">
-            <div>
-                <h2>Student Breakdown</h2>
-
-                <span>
-                    Distribution of your students
-                </span>
-            </div>
-        </div>
-
-
-        <div class="partner-chart-center">
-
-            <canvas
-                id="studentBreakdownChart"
-                aria-label="Student breakdown pie chart">
-            </canvas>
-
-        </div>
-
-
-        <div class="partner-chart-legend">
-
-            {% for row in status_rows %}
-
-            <div class="partner-legend-item">
-
-                <span
-                    class="partner-legend-dot"
-                    style="background: {{ row.color }};">
-                </span>
-
-                <span>
-                    {{ row.label }}
-                </span>
-
-                <strong>
-                    {{ row.value }}
-                </strong>
-
-            </div>
-
-            {% endfor %}
-
-        </div>
-
-    </section>
-
-</div>
-
-
-<!-- =========================================================
-     STUDENT TREND
-     ========================================================= -->
-
-<section class="panel mt-4">
-
-    <div class="section-heading">
-
-        <div>
-            <h2>Students Added Over Time</h2>
-
-            <span>
-                Last 30 days
-            </span>
-        </div>
-
-        <span>
-            {{ trend_total }}
-            new student{{ trend_total|pluralize }}
-        </span>
-
+  <article class="pp-kpi-card">
+    <span class="pp-kpi-icon is-amber" aria-hidden="true">
+      {% include "components/icon.html" with name="calendar" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">New ({{ trend_days }}d)</span>
+      <strong class="pp-kpi-val">{{ trend_total }}</strong>
+      <small class="pp-kpi-sub">Added in trend window</small>
     </div>
-
-
-    <div class="partner-line-chart-wrapper">
-
-        <canvas
-            id="studentTrendChart"
-            aria-label="Students added over the last 30 days">
-        </canvas>
-
-    </div>
-
+  </article>
 </section>
 
-
-<!-- =========================================================
-     STATUS BAR GRAPH
-     ========================================================= -->
-
-<section class="panel mt-4">
-
-    <div class="section-heading">
-
-        <div>
-            <h2>Student Pipeline</h2>
-
-            <span>
-                Students by current stage
-            </span>
+{# ── Row 1: Conversion Funnel + Status Distribution Doughnut ── #}
+<div class="pp-analytics-row mb-4">
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Conversion funnel</h2>
+        <span>Click any stage to view matching students</span>
+      </div>
+    </div>
+    <div class="pp-stage-list">
+      {% for stage in funnel_stages %}
+      <a class="pp-stage-row" href="{% url 'partner-portal:leads' %}?status={{ stage.code }}">
+        <div class="pp-stage-top">
+          <span class="pp-stage-name">
+            <span class="pp-stage-dot" style="background: {{ stage.color }};" aria-hidden="true"></span>
+            {{ stage.label }}
+          </span>
+          <span class="pp-stage-meta"><strong>{{ stage.value }}</strong> <small>({{ stage.percent }}%)</small></span>
         </div>
-
-    </div>
-
-
-    <div class="partner-bar-chart-wrapper">
-
-        <canvas
-            id="studentPipelineChart"
-            aria-label="Student pipeline bar chart">
-        </canvas>
-
-    </div>
-
-</section>
-
-
-<!-- =========================================================
-     RECENT ACTIVITY
-     ========================================================= -->
-
-<section class="panel mt-4">
-
-    <div class="section-heading">
-
-        <div>
-            <h2>Recent Student Activity</h2>
-
-            <span>
-                Latest progress updates
-            </span>
+        <div class="pp-stage-bar" aria-hidden="true">
+          <span style="width: {{ stage.percent }}%; background: {{ stage.color }};"></span>
         </div>
-
+      </a>
+      {% endfor %}
     </div>
+  </section>
 
-
-    <div class="timeline">
-
-        {% for item in activity %}
-
-        <article>
-
-            <a href="{% url 'partner-portal:detail' item.lead_id %}">
-                {{ item.lead__full_name }}
-            </a>
-
-            <span class="soft-badge ms-2">
-                {{ item.label }}
-            </span>
-
-            <small>
-                {{ item.changed_at|date:'d M Y, H:i' }}
-            </small>
-
-        </article>
-
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Status distribution</h2>
+        <span>Detailed breakdown across referral statuses</span>
+      </div>
+    </div>
+    <div class="pp-donut-wrap">
+      <div class="pp-donut-canvas-box">
+        <canvas id="studentStatusChart" aria-label="Student status doughnut chart"></canvas>
+      </div>
+      <div class="pp-donut-legend">
+        {% for row in active_status_rows %}
+        <div class="pp-legend-row">
+          <span class="pp-stage-dot" style="background: {{ row.color }};" aria-hidden="true"></span>
+          <span class="pp-legend-label">{{ row.label }}</span>
+          <strong class="pp-legend-val">{{ row.value }} <small>({{ row.percentage }}%)</small></strong>
+        </div>
         {% empty %}
-
-        <p>
-            No student activity yet.
-        </p>
-
+        <p class="small text-secondary mb-0">Status percentages will appear once you have referrals.</p>
         {% endfor %}
-
+      </div>
     </div>
+  </section>
+</div>
 
-</section>
+{# ── Row 2: Daily Referral Velocity + 6-Month Overview ── #}
+<div class="pp-analytics-row mb-4">
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Daily referrals</h2>
+        <span>Last {{ trend_days }} day{{ trend_days|pluralize }}</span>
+      </div>
+      <span class="small fw-semibold text-secondary">{{ trend_total }} new student{{ trend_total|pluralize }}</span>
+    </div>
+    <div class="chart-container" style="height:250px;">
+      <canvas id="studentTrendChart" aria-label="Daily referrals chart"></canvas>
+    </div>
+  </section>
 
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>6-month overview</h2>
+        <span>Referrals submitted vs admissions confirmed</span>
+      </div>
+    </div>
+    <div class="chart-container" style="height:250px;">
+      <canvas id="monthlyComparisonChart" aria-label="6-month referrals and admissions chart"></canvas>
+    </div>
+  </section>
+</div>
 
-<!-- =========================================================
-     CHART INITIALIZATION (uses local vendor/chart.umd.min.js)
-     ========================================================= -->
+{# ── Row 3: Top Requested Courses + Recent Activity ── #}
+<div class="pp-analytics-row">
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Top requested courses</h2>
+        <span>Most common student interests in {{ period_label|lower }}</span>
+      </div>
+    </div>
+    {% if top_courses %}
+    <div class="pp-course-list">
+      {% for item in top_courses %}
+      <div class="pp-course-row">
+        <div class="pp-stage-top">
+          <span class="fw-medium text-truncate">{{ item.name }}</span>
+          <span class="pp-stage-meta"><strong>{{ item.count }}</strong> <small>({{ item.percent }}%)</small></span>
+        </div>
+        <div class="pp-stage-bar" aria-hidden="true">
+          <span style="width: {{ item.bar_width }}%; background: #0284c7;"></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="small text-secondary mb-0">Course insights will appear as you add referrals with course interests.</p>
+    {% endif %}
+  </section>
 
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Recent student activity</h2>
+        <span>Latest progress updates on your referrals</span>
+      </div>
+      <a class="small fw-semibold" href="{% url 'partner-portal:leads' %}">All students &rarr;</a>
+    </div>
+    <div class="timeline">
+      {% for item in activity %}
+      <article class="admin-timeline-item">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <a class="fw-semibold" href="{% url 'partner-portal:detail' item.lead_id %}">{{ item.lead__full_name }}</a>
+          <span class="soft-badge">{{ item.label }}</span>
+        </div>
+        <small class="text-secondary d-block mt-1">{{ item.changed_at|date:'d M Y, H:i' }}</small>
+      </article>
+      {% empty %}
+      <p class="small text-secondary mb-0">No student activity recorded yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+{{ monthly_series|json_script:"partner-monthly-data" }}
 
 <script>
-
 document.addEventListener("DOMContentLoaded", function () {
-
-    /* -------------------------------------------------------
-       STATUS DATA
-       ------------------------------------------------------- */
-
-    const statusLabels = [
-        {% for row in status_rows %}
-            "{{ row.label|escapejs }}",
-        {% endfor %}
-    ];
-
-    const statusValues = [
-        {% for row in status_rows %}
-            {{ row.value }},
-        {% endfor %}
-    ];
-
-    const statusColors = [
-        {% for row in status_rows %}
-            "{{ row.color }}",
-        {% endfor %}
-    ];
-
-
-    /* -------------------------------------------------------
-       TREND DATA
-       ------------------------------------------------------- */
-
-    const trendLabels = [
-        {% for point in trend %}
-            "{{ point.day|date:'d M' }}",
-        {% endfor %}
-    ];
-
-    const trendValues = [
-        {% for point in trend %}
-            {{ point.value }},
-        {% endfor %}
-    ];
-
-
-    /* -------------------------------------------------------
-       THEME HELPERS
-       ------------------------------------------------------- */
-    function getThemeColors() {
-        const isDark = document.documentElement.dataset.bsTheme === 'dark';
-        return {
-            isDark: isDark,
-            sliceBorder: isDark ? '#1e293b' : '#ffffff',
-            gridColor: isDark ? '#334155' : '#e2e8f0',
-            textColor: isDark ? '#94a3b8' : '#64748b',
-            lineBorder: isDark ? '#38bdf8' : '#0284c7',
-            lineBg: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.12)',
-            pointBg: isDark ? '#38bdf8' : '#0284c7'
-        };
-    }
-    const themeColors = getThemeColors();
-
-    /* -------------------------------------------------------
-       DOUGHNUT
-       ------------------------------------------------------- */
-
-    const statusCanvas =
-        document.getElementById("studentStatusChart");
-    let statusChart = null;
-
-    if (statusCanvas) {
-
-        statusChart = new Chart(statusCanvas, {
-
-            type: "doughnut",
-
-            data: {
-
-                labels: statusLabels,
-
-                datasets: [{
-
-                    data: statusValues,
-
-                    backgroundColor: statusColors,
-
-                    borderWidth: 3,
-
-                    borderColor: themeColors.sliceBorder,
-
-                    hoverOffset: 8
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: true,
-
-                cutout: "68%",
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    },
-
-                    tooltip: {
-
-                        callbacks: {
-
-                            label: function(context) {
-
-                                const total =
-                                    context.dataset.data
-                                    .reduce(
-                                        (a, b) => a + b,
-                                        0
-                                    );
-
-                                const value =
-                                    context.raw;
-
-                                const percentage =
-                                    total
-                                    ? Math.round(
-                                        value * 100 / total
-                                    )
-                                    : 0;
-
-                                return (
-                                    " " +
-                                    context.label +
-                                    ": " +
-                                    value +
-                                    " (" +
-                                    percentage +
-                                    "%)"
-                                );
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        });
-
-    }
-
-
-    /* -------------------------------------------------------
-       PIE CHART
-       ------------------------------------------------------- */
-
-    const breakdownCanvas =
-        document.getElementById("studentBreakdownChart");
-    let breakdownChart = null;
-
-    if (breakdownCanvas) {
-
-        breakdownChart = new Chart(breakdownCanvas, {
-
-            type: "pie",
-
-            data: {
-
-                labels: statusLabels,
-
-                datasets: [{
-
-                    data: statusValues,
-
-                    backgroundColor: statusColors,
-
-                    borderWidth: 3,
-
-                    borderColor: themeColors.sliceBorder,
-
-                    hoverOffset: 8
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: true,
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    }
-
-                }
-
-            }
-
-        });
-
-    }
-
-
-    /* -------------------------------------------------------
-       LINE / AREA GRAPH
-       ------------------------------------------------------- */
-
-    const trendCanvas =
-        document.getElementById("studentTrendChart");
-    let trendChart = null;
-
-    if (trendCanvas) {
-
-        trendChart = new Chart(trendCanvas, {
-
-            type: "line",
-
-            data: {
-
-                labels: trendLabels,
-
-                datasets: [{
-
-                    label: "Students Added",
-
-                    data: trendValues,
-
-                    borderWidth: 3,
-
-                    tension: 0.35,
-
-                    fill: true,
-
-                    pointRadius: 3,
-
-                    pointHoverRadius: 6,
-
-                    backgroundColor: themeColors.lineBg,
-
-                    borderColor: themeColors.lineBorder,
-
-                    pointBackgroundColor: themeColors.pointBg
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                interaction: {
-                    intersect: false,
-                    mode: "index"
-                },
-
-                scales: {
-
-                    y: {
-
-                        beginAtZero: true,
-
-                        ticks: {
-                            precision: 0,
-                            color: themeColors.textColor
-                        },
-
-                        grid: {
-                            color: themeColors.gridColor
-                        }
-
-                    },
-
-                    x: {
-
-                        ticks: {
-                            color: themeColors.textColor
-                        },
-
-                        grid: {
-                            display: false
-                        }
-
-                    }
-
-                },
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    }
-
-                }
-
-            }
-
-        });
-
-    }
-
-
-    /* -------------------------------------------------------
-       PIPELINE BAR GRAPH
-       ------------------------------------------------------- */
-
-    const pipelineCanvas =
-        document.getElementById("studentPipelineChart");
-    let pipelineChart = null;
-
-    if (pipelineCanvas) {
-
-        pipelineChart = new Chart(pipelineCanvas, {
-
-            type: "bar",
-
-            data: {
-
-                labels: statusLabels,
-
-                datasets: [{
-
-                    label: "Students",
-
-                    data: statusValues,
-
-                    borderRadius: 7,
-
-                    borderSkipped: false,
-
-                    backgroundColor: statusColors
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                indexAxis: "y",
-
-                scales: {
-
-                    x: {
-
-                        beginAtZero: true,
-
-                        ticks: {
-                            precision: 0,
-                            color: themeColors.textColor
-                        },
-
-                        grid: {
-                            color: themeColors.gridColor
-                        }
-
-                    },
-
-                    y: {
-
-                        ticks: {
-                            color: themeColors.textColor
-                        },
-
-                        grid: {
-                            display: false
-                        }
-
-                    }
-
-                },
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    }
-
-                }
-
-            }
-
-        });
-
-    }
-
-    /* -------------------------------------------------------
-       LISTEN FOR THEME CHANGE EVENT
-       ------------------------------------------------------- */
-    window.addEventListener("alp-theme-change", function () {
-        const c = getThemeColors();
-        if (statusChart) {
-            statusChart.data.datasets[0].borderColor = c.sliceBorder;
-            statusChart.update();
+  if (typeof Chart === "undefined") return;
+
+  var statusLabels = [{% for row in active_status_rows %}"{{ row.label|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  var statusValues = [{% for row in active_status_rows %}{{ row.value }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  var statusColors = [{% for row in active_status_rows %}"{{ row.color }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  var trendLabels = [{% for point in trend %}"{{ point.day|date:'d M' }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  var trendValues = [{% for point in trend %}{{ point.value }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  var monthlyNode = document.getElementById("partner-monthly-data");
+  var monthlyData = monthlyNode ? JSON.parse(monthlyNode.textContent) : { labels: [], referrals: [], admissions: [] };
+
+  function getThemeColors() {
+    var isDark = document.documentElement.dataset.bsTheme === "dark";
+    return {
+      sliceBorder: isDark ? "#1e293b" : "#ffffff",
+      gridColor: isDark ? "#334155" : "#e2e8f0",
+      textColor: isDark ? "#94a3b8" : "#64748b",
+      lineBorder: isDark ? "#38bdf8" : "#0284c7",
+      lineBg: isDark ? "rgba(56, 189, 248, 0.16)" : "rgba(2, 132, 199, 0.12)"
+    };
+  }
+  var theme = getThemeColors();
+
+  var statusCanvas = document.getElementById("studentStatusChart");
+  var statusChart = null;
+  if (statusCanvas) {
+    var hasValues = statusValues.length > 0;
+    statusChart = new Chart(statusCanvas, {
+      type: "doughnut",
+      data: {
+        labels: hasValues ? statusLabels : ["No data"],
+        datasets: [{
+          data: hasValues ? statusValues : [1],
+          backgroundColor: hasValues ? statusColors : ["#e2e8f0"],
+          borderWidth: 2,
+          borderColor: theme.sliceBorder,
+          hoverOffset: hasValues ? 6 : 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: "66%",
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: hasValues }
         }
-        if (breakdownChart) {
-            breakdownChart.data.datasets[0].borderColor = c.sliceBorder;
-            breakdownChart.update();
-        }
-        if (trendChart) {
-            trendChart.data.datasets[0].borderColor = c.lineBorder;
-            trendChart.data.datasets[0].backgroundColor = c.lineBg;
-            trendChart.data.datasets[0].pointBackgroundColor = c.pointBg;
-            trendChart.options.scales.y.grid.color = c.gridColor;
-            trendChart.options.scales.y.ticks.color = c.textColor;
-            trendChart.options.scales.x.ticks.color = c.textColor;
-            trendChart.update();
-        }
-        if (pipelineChart) {
-            pipelineChart.options.scales.x.grid.color = c.gridColor;
-            pipelineChart.options.scales.x.ticks.color = c.textColor;
-            pipelineChart.options.scales.y.ticks.color = c.textColor;
-            pipelineChart.update();
-        }
+      }
     });
+  }
 
+  var trendCanvas = document.getElementById("studentTrendChart");
+  var trendChart = null;
+  if (trendCanvas) {
+    trendChart = new Chart(trendCanvas, {
+      type: "line",
+      data: {
+        labels: trendLabels,
+        datasets: [{
+          label: "Referrals",
+          data: trendValues,
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+          backgroundColor: theme.lineBg,
+          borderColor: theme.lineBorder
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { intersect: false, mode: "index" },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0, color: theme.textColor }, grid: { color: theme.gridColor } },
+          x: { ticks: { maxTicksLimit: 8, maxRotation: 0, color: theme.textColor }, grid: { display: false } }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  var monthlyCanvas = document.getElementById("monthlyComparisonChart");
+  var monthlyChart = null;
+  if (monthlyCanvas) {
+    monthlyChart = new Chart(monthlyCanvas, {
+      type: "bar",
+      data: {
+        labels: monthlyData.labels,
+        datasets: [
+          {
+            label: "Referrals",
+            data: monthlyData.referrals,
+            backgroundColor: "#0284c7",
+            borderRadius: 6,
+            maxBarThickness: 28
+          },
+          {
+            label: "Admissions",
+            data: monthlyData.admissions,
+            backgroundColor: "#10b981",
+            borderRadius: 6,
+            maxBarThickness: 28
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0, color: theme.textColor }, grid: { color: theme.gridColor } },
+          x: { ticks: { color: theme.textColor }, grid: { display: false } }
+        },
+        plugins: {
+          legend: { position: "bottom", labels: { usePointStyle: true, padding: 14, color: theme.textColor } }
+        }
+      }
+    });
+  }
+
+  window.addEventListener("alp-theme-change", function () {
+    var c = getThemeColors();
+    if (statusChart) {
+      statusChart.data.datasets[0].borderColor = c.sliceBorder;
+      statusChart.update();
+    }
+    if (trendChart) {
+      trendChart.data.datasets[0].borderColor = c.lineBorder;
+      trendChart.data.datasets[0].backgroundColor = c.lineBg;
+      trendChart.options.scales.y.grid.color = c.gridColor;
+      trendChart.options.scales.y.ticks.color = c.textColor;
+      trendChart.options.scales.x.ticks.color = c.textColor;
+      trendChart.update();
+    }
+    if (monthlyChart) {
+      monthlyChart.options.scales.y.grid.color = c.gridColor;
+      monthlyChart.options.scales.y.ticks.color = c.textColor;
+      monthlyChart.options.scales.x.ticks.color = c.textColor;
+      monthlyChart.options.plugins.legend.labels.color = c.textColor;
+      monthlyChart.update();
+    }
+  });
 });
-
 </script>
-
 {% endblock %}

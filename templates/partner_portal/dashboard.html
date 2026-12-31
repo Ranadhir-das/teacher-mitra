@@ -1,5 +1,6 @@
 {% extends 'partner_portal/base.html' %}{% load static %}
 {% block title %}Partner dashboard{% endblock %}
+{% block portal_topbar_title %}Partner Dashboard{% endblock %}
 
 {% block extra_head %}
 <script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
@@ -8,47 +9,141 @@
 {% block portal_content %}
 <div class="page-heading">
   <div>
-    <span class="eyebrow">{{ partner.business_name }}</span>
+    <span class="eyebrow">{{ partner.business_name }} &middot; {{ partner.partner_code }}</span>
     <h1>Welcome, {{ partner.contact_person }}.</h1>
-    <p>Follow every referral, from first introduction to the next chapter.</p>
+    <p>Add students, bulk-import leads, track live admissions, and view reports &mdash; all in one place.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    {% if partner.fingerprint_assessment_enabled %}
-    <a class="btn btn-outline-primary" href="{% url 'assessments:create' %}">+ Register Assessment</a>
-    {% endif %}
-    <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">Add Student &rarr;</a>
+    <a class="btn btn-outline-primary" href="{% url 'partner-portal:import' %}">Import Excel / CSV</a>
+    <a class="btn btn-primary" href="{% url 'partner-portal:submit' %}">+ Add Student</a>
   </div>
 </div>
 
-{# ── Quick actions ── #}
-<div class="dashboard-shortcuts mb-4">
-  <a href="{% url 'partner-portal:submit' %}">
-    {% include "components/icon.html" with name="add" class="nav-icon" %}
-    New referral
+{# ── Compact 4-Tile KPI Strip ── #}
+<section class="pp-kpi-strip mb-4" aria-label="Referral summary metrics">
+  <a class="pp-kpi-card" href="{% url 'partner-portal:leads' %}">
+    <span class="pp-kpi-icon is-blue" aria-hidden="true">
+      {% include "components/icon.html" with name="students" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Total Referrals</span>
+      <strong class="pp-kpi-val">{{ total_referrals }}</strong>
+      <small class="pp-kpi-sub">+{{ last_30_count }} in last 30 days</small>
+    </div>
   </a>
-  <a href="{% url 'partner-portal:import' %}">
-    {% include "components/icon.html" with name="upload" class="nav-icon" %}
-    Import Excel / CSV
+
+  <a class="pp-kpi-card" href="{% url 'partner-portal:leads' %}?status=COUNSELLING">
+    <span class="pp-kpi-icon is-indigo" aria-hidden="true">
+      {% include "components/icon.html" with name="clock" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">In Progress</span>
+      <strong class="pp-kpi-val">{{ in_progress_count }}</strong>
+      <small class="pp-kpi-sub">Active in counselling &amp; review</small>
+    </div>
   </a>
-  <a href="{% url 'partner-portal:leads' %}">
-    {% include "components/icon.html" with name="leads" class="nav-icon" %}
-    My leads
+
+  <a class="pp-kpi-card is-highlight" href="{% url 'partner-portal:leads' %}?status=ADMISSION">
+    <span class="pp-kpi-icon is-green" aria-hidden="true">
+      {% include "components/icon.html" with name="check" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Admissions Confirmed</span>
+      <strong class="pp-kpi-val">{{ admission_count }}</strong>
+      <small class="pp-kpi-sub">{{ conversion_rate }}% conversion rate</small>
+    </div>
   </a>
-  {% if partner.fingerprint_assessment_enabled %}
-  <a href="{% url 'assessments:dashboard' %}" class="shortcut-highlight">
-    {% include "components/icon.html" with name="assessments" class="nav-icon" %}
-    Fingerprint Assessments
+
+  <a class="pp-kpi-card" href="{% url 'partner-portal:reports' %}">
+    <span class="pp-kpi-icon is-amber" aria-hidden="true">
+      {% include "components/icon.html" with name="reports" class="nav-icon" %}
+    </span>
+    <div class="min-w-0">
+      <span class="pp-kpi-label">Added This Month</span>
+      <strong class="pp-kpi-val">{{ this_month_count }}</strong>
+      <small class="pp-kpi-sub">View full analytics &rarr;</small>
+    </div>
   </a>
-  {% endif %}
-  <a href="{% url 'partner-portal:reports' %}">
-    {% include "components/icon.html" with name="reports" class="nav-icon" %}
-    Reports
-  </a>
-  <a href="{% url 'partner-portal:profile' %}">
-    {% include "components/icon.html" with name="profile" class="nav-icon" %}
-    Profile
-  </a>
-</div>
+</section>
+
+{# ── Feature Hub: Simple, Scannable Access to Every Partner Feature ── #}
+<section class="panel mb-4" aria-labelledby="partner-features-heading">
+  <div class="section-heading mb-3">
+    <div>
+      <h2 id="partner-features-heading">Quick access &amp; tools</h2>
+      <span>Choose what you want to do next</span>
+    </div>
+  </div>
+  <div class="pp-feature-grid">
+    <a class="pp-feature-card" href="{% url 'partner-portal:submit' %}">
+      <span class="pp-feature-icon is-blue" aria-hidden="true">
+        {% include "components/icon.html" with name="add" class="nav-icon" %}
+      </span>
+      <div class="min-w-0">
+        <strong>Add a Student</strong>
+        <small>Submit a single student referral with contact &amp; course interest.</small>
+      </div>
+      <span class="pp-feature-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+
+    <a class="pp-feature-card" href="{% url 'partner-portal:import' %}">
+      <span class="pp-feature-icon is-teal" aria-hidden="true">
+        {% include "components/icon.html" with name="upload" class="nav-icon" %}
+      </span>
+      <div class="min-w-0">
+        <strong>Import Excel / CSV</strong>
+        <small>Bulk-upload student names &amp; phone numbers in seconds.</small>
+      </div>
+      <span class="pp-feature-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+
+    <a class="pp-feature-card" href="{% url 'partner-portal:leads' %}">
+      <span class="pp-feature-icon is-indigo" aria-hidden="true">
+        {% include "components/icon.html" with name="students" class="nav-icon" %}
+      </span>
+      <div class="min-w-0">
+        <strong>My Students ({{ total_referrals }})</strong>
+        <small>Search, filter, and check live admission updates for every lead.</small>
+      </div>
+      <span class="pp-feature-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+
+    <a class="pp-feature-card" href="{% url 'partner-portal:reports' %}">
+      <span class="pp-feature-icon is-amber" aria-hidden="true">
+        {% include "components/icon.html" with name="reports" class="nav-icon" %}
+      </span>
+      <div class="min-w-0">
+        <strong>Reports &amp; Export</strong>
+        <small>Conversion funnel, trends, course demand, and CSV download.</small>
+      </div>
+      <span class="pp-feature-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+
+    <a class="pp-feature-card" href="{% url 'partner-portal:profile' %}">
+      <span class="pp-feature-icon is-slate" aria-hidden="true">
+        {% include "components/icon.html" with name="profile" class="nav-icon" %}
+      </span>
+      <div class="min-w-0">
+        <strong>Partner Profile &amp; KYC</strong>
+        <small>Manage contact details and view verified onboarding documents.</small>
+      </div>
+      <span class="pp-feature-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+
+    {% if partner.fingerprint_assessment_enabled %}
+    <a class="pp-feature-card is-accent" href="{% url 'assessments:dashboard' %}">
+      <span class="pp-feature-icon is-green" aria-hidden="true">
+        {% include "components/icon.html" with name="assessments" class="nav-icon" %}
+      </span>
+      <div class="min-w-0">
+        <strong>Fingerprint Assessments ({{ assessments_count }})</strong>
+        <small>Register biometric assessments and download consented reports.</small>
+      </div>
+      <span class="pp-feature-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+    {% endif %}
+  </div>
+</section>
 
 {# ── Authorized Fingerprint Assessment Centre Banner (only for enabled partners) ── #}
 {% if partner.fingerprint_assessment_enabled %}
@@ -90,124 +185,126 @@
 </section>
 {% endif %}
 
-{# ── KPI cards ── #}
-<div class="section-heading">
-  <h2>Your referrals at a glance</h2>
-  <span>Live progress from your submitted leads</span>
-</div>
-<section class="metrics partner-metrics">
-  {% for card in cards %}{% include 'components/dashboard_card.html' %}{% endfor %}
-</section>
-
-{# ── Charts row ── #}
-{% if chart_status_data %}
-<div class="dashboard-charts mt-4">
-  <section class="panel chart-panel">
-    <h2>Referral status</h2>
-    <div class="chart-container" style="height:280px;">
-      <canvas id="partnerStatusChart"></canvas>
+{# ── Pipeline Snapshot + 30-Day Activity Row ── #}
+<div class="pp-analytics-row mb-4">
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Referral pipeline</h2>
+        <span>Click any stage to filter your students</span>
+      </div>
+      <a class="small fw-semibold" href="{% url 'partner-portal:reports' %}">Full report &rarr;</a>
+    </div>
+    <div class="pp-stage-list">
+      {% for stage in pipeline_stages %}
+      <a class="pp-stage-row" href="{% url 'partner-portal:leads' %}?status={{ stage.code }}">
+        <div class="pp-stage-top">
+          <span class="pp-stage-name">
+            <span class="pp-stage-dot" style="background: {{ stage.color }};" aria-hidden="true"></span>
+            {{ stage.label }}
+          </span>
+          <span class="pp-stage-meta"><strong>{{ stage.value }}</strong> <small>({{ stage.percent }}%)</small></span>
+        </div>
+        <div class="pp-stage-bar" aria-hidden="true">
+          <span style="width: {{ stage.percent }}%; background: {{ stage.color }};"></span>
+        </div>
+      </a>
+      {% endfor %}
     </div>
   </section>
-  <section class="panel chart-panel">
-    <h2>30-day referral trend</h2>
-    <div class="chart-container" style="height:280px;">
-      <canvas id="partnerTrendChart"></canvas>
+
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>30-day referral activity</h2>
+        <span>{{ last_30_count }} new referral{{ last_30_count|pluralize }} added</span>
+      </div>
+      <a class="small fw-semibold" href="{% url 'partner-portal:reports' %}?period=30d">Analytics &rarr;</a>
     </div>
+    {% if total_referrals %}
+    <div class="chart-container" style="height:245px;">
+      <canvas id="partnerTrendChart" aria-label="30-day referral trend chart"></canvas>
+    </div>
+    {% else %}
+    <div class="pp-empty-chart">
+      <p class="mb-3 text-secondary">No referrals submitted yet. Add your first student or import a spreadsheet to see live activity trends here.</p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a class="btn btn-sm btn-primary" href="{% url 'partner-portal:submit' %}">+ Add first student</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'partner-portal:import' %}">Import Excel / CSV</a>
+      </div>
+    </div>
+    {% endif %}
   </section>
 </div>
-{% endif %}
 
-{# ── Recent referrals ── #}
-<section class="panel mt-4">
+{# ── Recent Referrals ── #}
+<section class="panel">
   <div class="section-heading mb-3">
-    <h2>Recent referrals</h2>
-    <a href="{% url 'partner-portal:leads' %}">View all</a>
+    <div>
+      <h2>Recent referrals</h2>
+      <span>Latest student enquiries linked to {{ partner.business_name }}</span>
+    </div>
+    <a class="small fw-semibold" href="{% url 'partner-portal:leads' %}">View all &rarr;</a>
   </div>
   {% include 'partner_portal/table.html' with leads=recent_leads %}
 </section>
 
-{# ── Chart data injection ── #}
-{% if chart_status_data %}
-{{ chart_status_data|json_script:"partner-status-data" }}
+{% if total_referrals %}
 {{ chart_trend_data|json_script:"partner-trend-data" }}
-
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-  if (typeof Chart === "undefined") {
-    document.querySelectorAll(".chart-container").forEach(function(container) {
-      var fallback = document.createElement("p");
-      fallback.className = "chart-fallback text-muted";
-      fallback.textContent = "Charts are unavailable. Your referral totals remain available above.";
-      container.appendChild(fallback);
-    });
-    return;
-  }
-  var palette = ['#0284c7', '#0ea5e9', '#38bdf8', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
-
-  function getData(id) {
-    var el = document.getElementById(id);
-    return el ? JSON.parse(el.textContent) : [];
-  }
-
-  /* Referral Status Doughnut */
-  var statusData = getData("partner-status-data");
-  var statusEl = document.getElementById("partnerStatusChart");
-  if (statusEl && statusData.length) {
-    new Chart(statusEl, {
-      type: "doughnut",
-      data: {
-        labels: statusData.map(function(d) { return d.label; }),
-        datasets: [{
-          data: statusData.map(function(d) { return d.value; }),
-          backgroundColor: palette,
-          borderWidth: 2,
-          borderColor: '#fff'
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '60%',
-        plugins: {
-          legend: { position: "right", labels: { padding: 10, usePointStyle: true } }
-        }
-      }
-    });
-  }
-
-  /* 30-day Trend */
-  var trendData = getData("partner-trend-data");
+  if (typeof Chart === "undefined") return;
   var trendEl = document.getElementById("partnerTrendChart");
-  if (trendEl && trendData.labels && trendData.labels.length) {
-    new Chart(trendEl, {
-      type: "line",
-      data: {
-        labels: trendData.labels,
-        datasets: [{
-          label: "Referrals",
-          data: trendData.values,
-          borderColor: "#0284c7",
-          backgroundColor: "rgba(2,132,199,0.1)",
-          fill: true,
-          tension: 0.3,
-          pointRadius: 2,
-          pointHoverRadius: 5
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { maxTicksLimit: 10, maxRotation: 0 }
-          },
-          y: { beginAtZero: true, ticks: { stepSize: 1 } }
-        },
-        plugins: { legend: { display: false } }
-      }
-    });
+  var dataNode = document.getElementById("partner-trend-data");
+  if (!trendEl || !dataNode) return;
+  var trendData = JSON.parse(dataNode.textContent);
+
+  function themePalette() {
+    var dark = document.documentElement.dataset.bsTheme === "dark";
+    return {
+      line: dark ? "#38bdf8" : "#0284c7",
+      fill: dark ? "rgba(56, 189, 248, 0.16)" : "rgba(2, 132, 199, 0.12)",
+      grid: dark ? "#334155" : "#e2e8f0",
+      text: dark ? "#94a3b8" : "#64748b"
+    };
   }
+  var c = themePalette();
+  var trendChart = new Chart(trendEl, {
+    type: "line",
+    data: {
+      labels: trendData.labels,
+      datasets: [{
+        label: "Referrals",
+        data: trendData.values,
+        borderColor: c.line,
+        backgroundColor: c.fill,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.35,
+        pointRadius: 2,
+        pointHoverRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0, color: c.text } },
+        y: { beginAtZero: true, ticks: { precision: 0, color: c.text }, grid: { color: c.grid } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  window.addEventListener("alp-theme-change", function() {
+    var next = themePalette();
+    trendChart.data.datasets[0].borderColor = next.line;
+    trendChart.data.datasets[0].backgroundColor = next.fill;
+    trendChart.options.scales.x.ticks.color = next.text;
+    trendChart.options.scales.y.ticks.color = next.text;
+    trendChart.options.scales.y.grid.color = next.grid;
+    trendChart.update();
+  });
 });
 </script>
 {% endif %}

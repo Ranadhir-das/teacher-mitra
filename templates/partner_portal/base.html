@@ -32,6 +32,7 @@
 
 <nav class="sidebar-nav" aria-label="Partner menu">
   <div class="nav-section">
+    <div class="nav-label">Workspace</div>
     <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'dashboard' %}selected{% endif %}"
        href="{% url 'partner-portal:dashboard' %}" data-sidebar-tooltip="Dashboard">
       {% include "components/icon.html" with name="dashboard" class="nav-icon" %}
@@ -40,17 +41,31 @@
     </a>
 
     {% if active_partner.status == 'ACTIVE' %}
-    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name in 'leads,detail,edit,import' %}selected{% endif %}"
-       href="{% url 'partner-portal:leads' %}" data-sidebar-tooltip="My Leads & Students">
+    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name in 'leads,detail,edit' %}selected{% endif %}"
+       href="{% url 'partner-portal:leads' %}" data-sidebar-tooltip="My Students">
       {% include "components/icon.html" with name="students" class="nav-icon" %}
       <span class="nav-text">My Students</span>
       <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
 
     <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'submit' %}selected{% endif %}"
-       href="{% url 'partner-portal:submit' %}" data-sidebar-tooltip="Add Student Referral">
+       href="{% url 'partner-portal:submit' %}" data-sidebar-tooltip="Add Student">
       {% include "components/icon.html" with name="add" class="nav-icon" %}
       <span class="nav-text">Add Student</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
+    </a>
+
+    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'import' %}selected{% endif %}"
+       href="{% url 'partner-portal:import' %}" data-sidebar-tooltip="Import Excel / CSV">
+      {% include "components/icon.html" with name="upload" class="nav-icon" %}
+      <span class="nav-text">Import Leads</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
+    </a>
+
+    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'reports' %}selected{% endif %}"
+       href="{% url 'partner-portal:reports' %}" data-sidebar-tooltip="Reports & Analytics">
+      {% include "components/icon.html" with name="reports" class="nav-icon" %}
+      <span class="nav-text">Reports</span>
       <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
 
@@ -58,7 +73,7 @@
     <a class="nav-item {% if request.resolver_match.app_name == 'assessments' %}selected{% endif %}"
        href="{% url 'assessments:dashboard' %}" data-sidebar-tooltip="Fingerprint Assessments">
       {% include "components/icon.html" with name="assessments" class="nav-icon" %}
-      <span class="nav-text">Fingerprint Assessments</span>
+      <span class="nav-text">Assessments</span>
       <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
     </a>
     {% endif %}
@@ -66,7 +81,16 @@
   </div>
 
   <div class="nav-section">
-    <div class="nav-label">Portal &amp; Account</div>
+    <div class="nav-label">Account</div>
+    {% if active_partner.status == 'ACTIVE' %}
+    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'profile' %}selected{% endif %}"
+       href="{% url 'partner-portal:profile' %}" data-sidebar-tooltip="Partner Profile">
+      {% include "components/icon.html" with name="profile" class="nav-icon" %}
+      <span class="nav-text">Profile</span>
+      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
+    </a>
+    {% endif %}
+
     <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'onboarding' %}selected{% endif %}"
        href="{% url 'partner-portal:onboarding' %}" data-sidebar-tooltip="Onboarding & KYC">
       {% include "components/icon.html" with name="onboarding" class="nav-icon" %}
@@ -77,22 +101,6 @@
       <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
       {% endif %}
     </a>
-
-    {% if active_partner.status == 'ACTIVE' %}
-    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'reports' %}selected{% endif %}"
-       href="{% url 'partner-portal:reports' %}" data-sidebar-tooltip="Referral Reports">
-      {% include "components/icon.html" with name="reports" class="nav-icon" %}
-      <span class="nav-text">Reports</span>
-      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
-    </a>
-
-    <a class="nav-item {% if request.resolver_match.app_name == 'partner-portal' and request.resolver_match.url_name == 'profile' %}selected{% endif %}"
-       href="{% url 'partner-portal:profile' %}" data-sidebar-tooltip="Partner Profile">
-      {% include "components/icon.html" with name="profile" class="nav-icon" %}
-      <span class="nav-text">Profile</span>
-      <span class="nav-chevron" aria-hidden="true">&#x203A;</span>
-    </a>
-    {% endif %}
   </div>
 </nav>
 

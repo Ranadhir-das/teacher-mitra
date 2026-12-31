@@ -241,3 +241,89 @@ class PartnerWorkflowTests(TestCase):
             created_by=self.admin, updated_by=self.admin)
         self.client.force_login(user)
         self.assertContains(self.client.get(reverse("partner-portal:detail", args=[lead.pk])), "Student record created")
+
+    def test_partner_dashboard_feature_hub_reports_periods_and_csv_export(self):
+        partner, other = self.register(), self.register("other-report@example.com")
+        user, other_user = self.approve(partner), self.approve(other)
+
+        l1 = Lead.objects.create(
+            full_name="Admitted Student",
+            phone="9876501111",
+            desired_course="MBA",
+            partner=partner,
+            created_by=user,
+            updated_by=user,
+            status=Lead.Status.ADMISSION_CONFIRMED,
+            general_notes="Confidential internal note",
+        )
+        l2 = Lead.objects.create(
+            full_name="Counselling Student",
+            phone="9876501112",
+            desired_course="BBA",
+            partner=partner,
+            created_by=user,
+            updated_by=user,
+            status=Lead.Status.COUNSELLING,
+        )
+        old_lead = Lead.objects.create(
+            full_name="Older Lost Student",
+            phone="9876501113",
+            desired_course="MBA",
+            partner=partner,
+            created_by=user,
+            updated_by=user,
+            status=Lead.Status.LOST,
+        )
+        Lead.objects.filter(pk=old_lead.pk).update(created_at=timezone.now() - timedelta(days=45))
+        Lead.objects.create(
+            full_name="Other Partner Private",
+            phone="9876501114",
+            partner=other,
+            created_by=other_user,
+            updated_by=other_user,
+            status=Lead.Status.ADMISSION_CONFIRMED,
+        )
+
+        self.client.force_login(user)
+
+        # Redesigned Dashboard exposes all key feature tiles & accurate KPIs
+        dash = self.client.get(reverse("partner-portal:dashboard"))
+        self.assertEqual(dash.status_code, 200)
+        self.assertEqual(dash.context["total_referrals"], 3)
+        self.assertEqual(dash.context["in_progress_count"], 1)
+        self.assertEqual(dash.context["admission_count"], 1)
+        self.assertEqual(dash.context["conversion_rate"], 33.3)
+        for route in ("submit", "import", "leads", "reports", "profile"):
+            self.assertContains(dash, reverse("partner-portal:" + route))
+
+        # Reports default (all time) shows accurate active_students, admissions, conversion rate & top courses
+        rep_all = self.client.get(reverse("partner-portal:reports"))
+        self.assertEqual(rep_all.status_code, 200)
+        self.assertEqual(rep_all.context["report_total"], 3)
+        self.assertEqual(rep_all.context["active_students"], 1)
+        self.assertEqual(rep_all.context["admission_students"], 1)
+        self.assertEqual(rep_all.context["conversion_rate"], 33.3)
+        self.assertEqual(rep_all.context["top_courses"][0]["name"], "MBA")
+        self.assertEqual(rep_all.context["top_courses"][0]["count"], 2)
+        self.assertEqual(len(rep_all.context["monthly_series"]["labels"]), 6)
+
+        # Period filter (?period=30d) excludes the 45-day-old referral
+        rep_30 = self.client.get(reverse("partner-portal:reports") + "?period=30d")
+        self.assertEqual(rep_30.status_code, 200)
+        self.assertEqual(rep_30.context["report_total"], 2)
+        self.assertEqual(rep_30.context["admission_students"], 1)
+        self.assertEqual(rep_30.context["conversion_rate"], 50.0)
+
+        # Partner CSV report export is partner-scoped, respects ?period=, and never leaks internal notes/other partners
+        csv_resp = self.client.get(reverse("partner-portal:reports-export") + "?period=30d")
+        self.assertEqual(csv_resp.status_code, 200)
+        body = b"".join(csv_resp.streaming_content).decode("utf-8")
+        self.assertIn("Admitted Student", body)
+        self.assertIn("Counselling Student", body)
+        self.assertNotIn("Older Lost Student", body)
+        self.assertNotIn("Other Partner Private", body)
+        self.assertNotIn("Confidential internal note", body)
+
+        # Staff cannot hit partner CSV export
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse("partner-portal:reports-export")).status_code, 403)

@@ -9,6 +9,7 @@ urlpatterns = [
     path("onboarding/documents/<int:pk>/", onboarding.document_file, name="onboarding-file"),
     path("signup/", views.signup, name="signup"),
     path("reports/", views.portal_reports, name="reports"),
+    path("reports/export/", views.portal_reports_export, name="reports-export"),
     path("", views.portal_dashboard, name="dashboard"),
     path("leads/", views.portal_list, name="leads"),
     path("leads/import/", views.portal_import, name="import"),
