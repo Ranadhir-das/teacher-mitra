@@ -42,6 +42,7 @@ class VaaniWebhookView(APIView):
 
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_classes = ()
     http_method_names = ["post"]
 
     def post(self, request):
