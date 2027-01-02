@@ -182,8 +182,26 @@ def portal_detail(request, pk):
     for event in logs.object_list:
         event["previous_label"] = labels.get(event["previous_status"], "Submitted")
         event["new_label"] = labels.get(event["new_status"], "Updated")
+
+    from apps.calls.models import LeadCallFeedback
+    raw_calls = list(
+        LeadCallFeedback.objects.filter(lead=lead, is_visible_to_partner=True)
+        .order_by("-started_at", "-pk")[:50]
+    )
+    call_updates = [
+        {
+            "outcome_label": fb.outcome_label,
+            "badge_tone": fb.badge_tone,
+            "duration_display": fb.duration_display if fb.duration_seconds else "",
+            "started_at": fb.started_at,
+            "callback_at": fb.callback_at,
+            "interested_course": fb.interested_course,
+            "feedback": fb.display_partner_feedback,
+        }
+        for fb in raw_calls
+    ]
     return render(request, "partner_portal/detail.html", {"partner": request.partner,
-        "lead": lead, "values": values, "student_logs": logs,
+        "lead": lead, "values": values, "student_logs": logs, "call_updates": call_updates,
         "can_edit": services.can_edit_submission(request.user, lead)})
 
 
@@ -361,6 +379,19 @@ def portal_reports_export(request):
         period,
     )
 
+    from apps.calls.models import LeadCallFeedback
+    scoped_ids = list(scoped.values_list("pk", flat=True))
+    latest_call_map = {}
+    call_count_map = {}
+    if scoped_ids:
+        for fb in (
+            LeadCallFeedback.objects.filter(lead_id__in=scoped_ids, is_visible_to_partner=True)
+            .order_by("-started_at", "-pk")
+        ):
+            call_count_map[fb.lead_id] = call_count_map.get(fb.lead_id, 0) + 1
+            if fb.lead_id not in latest_call_map:
+                latest_call_map[fb.lead_id] = fb
+
     def rows():
         writer = csv.writer(_Buf())
         yield "\ufeff" + writer.writerow([
@@ -369,6 +400,11 @@ def portal_reports_export(request):
             "Email",
             "Course Interest",
             "Progress Stage",
+            "Call Attempts",
+            "Latest Call Outcome",
+            "Latest Call Date",
+            "Next Callback",
+            "Latest Call Feedback",
             "Priority",
             "City",
             "State",
@@ -376,12 +412,18 @@ def portal_reports_export(request):
             "Last Updated",
         ])
         for lead in scoped.iterator(chunk_size=500):
+            latest_fb = latest_call_map.get(lead.pk)
             yield writer.writerow([
                 safe_csv_cell(lead.full_name),
                 safe_csv_cell(lead.phone),
                 safe_csv_cell(lead.email),
                 safe_csv_cell(lead.desired_course or (lead.selected_course.name if lead.selected_course_id else "")),
                 safe_csv_cell(public_status(lead)["label"]),
+                call_count_map.get(lead.pk, 0),
+                safe_csv_cell(latest_fb.outcome_label if latest_fb else "Awaiting call"),
+                timezone.localtime(latest_fb.started_at).strftime("%Y-%m-%d %H:%M") if latest_fb and latest_fb.started_at else "",
+                timezone.localtime(latest_fb.callback_at).strftime("%Y-%m-%d %H:%M") if latest_fb and latest_fb.callback_at else "",
+                safe_csv_cell(latest_fb.display_partner_feedback if latest_fb else ""),
                 safe_csv_cell(lead.get_priority_display()),
                 safe_csv_cell(lead.city),
                 safe_csv_cell(lead.state),

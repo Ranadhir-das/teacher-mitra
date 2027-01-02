@@ -189,6 +189,65 @@
   </section>
 </div>
 
+{# ── Row 2B: Calling Outcomes & Live Feedback Analytics ── #}
+<div class="pp-analytics-row mb-4">
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Calling &amp; outcome summary</h2>
+        <span>{{ call_stats.leads_called }} of {{ report_total }} student{{ report_total|pluralize }} called ({{ call_stats.call_coverage_pct }}%) &middot; {{ call_stats.total_calls }} total call{{ call_stats.total_calls|pluralize }}</span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <span class="soft-badge call-tone-sky">Connected rate: {{ call_stats.connected_rate_pct }}%</span>
+      <span class="soft-badge call-tone-emerald">Interested / Admitted: {{ call_stats.interested_leads }}</span>
+      <span class="soft-badge call-tone-amber">Upcoming callbacks: {{ call_stats.pending_callbacks }}</span>
+    </div>
+    <div class="pp-stage-list">
+      {% for row in call_outcome_rows %}
+      <a class="pp-stage-row" href="{% url 'partner-portal:leads' %}?call_outcome={{ row.code }}">
+        <div class="pp-stage-top">
+          <span class="pp-stage-name">
+            <span class="pp-stage-dot" style="background: {{ row.color }};" aria-hidden="true"></span>
+            {{ row.label }}
+          </span>
+          <span class="pp-stage-meta"><strong>{{ row.value }}</strong> <small>({{ row.percent }}%)</small></span>
+        </div>
+        <div class="pp-stage-bar" aria-hidden="true">
+          <span style="width: {{ row.percent }}%; background: {{ row.color }};"></span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading mb-3">
+      <div>
+        <h2>Latest calling feedback</h2>
+        <span>Most recent call outcomes from our counselling team</span>
+      </div>
+      <a class="small fw-semibold" href="{% url 'partner-portal:leads' %}">All students &rarr;</a>
+    </div>
+    <div class="timeline">
+      {% for item in recent_call_feedbacks %}
+      <article class="admin-timeline-item">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <a class="fw-semibold" href="{% url 'partner-portal:detail' item.lead_id %}">{{ item.student_name }}</a>
+          <span class="soft-badge call-tone-{{ item.badge_tone }}">{{ item.outcome_label }}</span>
+        </div>
+        {% if item.feedback %}
+        <p class="small mb-1 mt-1">{{ item.feedback|truncatechars:140 }}</p>
+        {% endif %}
+        <small class="text-secondary d-block">{{ item.started_at|date:'d M Y, H:i' }}{% if item.callback_at %} &middot; Callback: {{ item.callback_at|date:'d M, H:i' }}{% endif %}</small>
+      </article>
+      {% empty %}
+      <p class="small text-secondary mb-0">Calling feedback will appear here automatically as our team calls your students.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
 {# ── Row 3: Top Requested Courses + Recent Activity ── #}
 <div class="pp-analytics-row">
   <section class="panel">

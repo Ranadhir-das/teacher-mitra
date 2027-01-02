@@ -326,6 +326,7 @@ def import_leads_from_file(actor, uploaded_file, *, partner=None, lead_source=No
 
     seen_in_file = set()
     imported_leads = []
+    imported_lead_ids = []
     issues = []
     imported_count = 0
     skipped_duplicate_count = 0
@@ -405,6 +406,7 @@ def import_leads_from_file(actor, uploaded_file, *, partner=None, lead_source=No
         seen_in_file.update(phone_keys)
         existing_phones.update(phone_keys)
         imported_count += 1
+        imported_lead_ids.append(lead.pk)
         if len(imported_leads) < 50:
             imported_leads.append({
                 "row_number": item["row_number"],
@@ -412,6 +414,10 @@ def import_leads_from_file(actor, uploaded_file, *, partner=None, lead_source=No
                 "full_name": lead.full_name,
                 "phone": lead.phone,
             })
+
+    if imported_lead_ids:
+        from apps.calls.sync import enqueue_leads_batch_for_vaani_sync
+        enqueue_leads_batch_for_vaani_sync(imported_lead_ids)
 
     return {
         "filename": filename,

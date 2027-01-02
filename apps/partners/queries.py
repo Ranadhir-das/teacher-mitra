@@ -34,6 +34,18 @@ def portal_leads(queryset, params):
         queryset = queryset.filter(Q(full_name__icontains=term) | Q(phone__icontains=term) | Q(email__icontains=term) | Q(desired_course__icontains=term))
     if data.get("status"):
         queryset = queryset.filter(status__in=PUBLIC_STATUSES[data["status"]][1])
+    call_outcome = data.get("call_outcome")
+    if call_outcome == "NOT_CALLED":
+        queryset = queryset.exclude(call_feedbacks__is_visible_to_partner=True)
+    elif call_outcome:
+        from django.db.models import OuterRef, Subquery
+        from apps.calls.models import LeadCallFeedback
+        latest_cat = Subquery(
+            LeadCallFeedback.objects.filter(lead_id=OuterRef("pk"), is_visible_to_partner=True)
+            .order_by("-started_at", "-pk")
+            .values("outcome_category")[:1]
+        )
+        queryset = queryset.annotate(_partner_latest_call_cat=latest_cat).filter(_partner_latest_call_cat=call_outcome)
     ordering = {"newest": "-created_at", "oldest": "created_at", "name": "full_name", "updated": "-updated_at"}
     return queryset.order_by(ordering.get(data.get("sort"), "-created_at"), "-pk"), form
 
@@ -115,9 +127,32 @@ def portal_dashboard_summary(queryset):
 
 
 def decorate_leads(leads):
-    for lead in leads:
+    leads_list = list(leads)
+    lead_ids = [lead.pk for lead in leads_list]
+    latest_map = {}
+    count_map = {}
+    if lead_ids:
+        from apps.calls.models import LeadCallFeedback
+        for fb in (
+            LeadCallFeedback.objects.filter(lead_id__in=lead_ids, is_visible_to_partner=True)
+            .order_by("-started_at", "-pk")
+        ):
+            count_map[fb.lead_id] = count_map.get(fb.lead_id, 0) + 1
+            if fb.lead_id not in latest_map:
+                latest_map[fb.lead_id] = {
+                    "outcome_label": fb.outcome_label,
+                    "outcome_category": fb.outcome_category,
+                    "badge_tone": fb.badge_tone,
+                    "started_at": fb.started_at,
+                    "callback_at": fb.callback_at,
+                    "duration_display": fb.duration_display,
+                    "feedback": fb.display_partner_feedback,
+                }
+    for lead in leads_list:
         lead.public_progress = public_status(lead)
-    return leads
+        lead.latest_call_update = latest_map.get(lead.pk)
+        lead.partner_call_count = count_map.get(lead.pk, 0)
+    return leads_list
 
 
 REPORT_PERIODS = {
@@ -302,6 +337,73 @@ def partner_report(queryset, period="all"):
     for item in activity:
         item["label"] = labels.get(item.pop("new_status"), "Updated")
 
+    # Partner-safe calling outcomes & feedback analytics (strictly visible_to_partner=True on scoped leads)
+    from apps.calls.mapping import PARTNER_OUTCOME_CATEGORIES
+    from apps.calls.models import LeadCallFeedback
+
+    scoped_calls = LeadCallFeedback.objects.filter(
+        lead__in=scoped,
+        is_visible_to_partner=True,
+    ).select_related("lead")
+    total_calls = scoped_calls.count()
+    leads_called = scoped_calls.values("lead_id").distinct().count()
+    call_coverage_pct = round((leads_called / total) * 100, 1) if total else 0.0
+
+    # Latest visible outcome category per student lead in this report scope
+    latest_cat_per_lead = {}
+    for lid, cat in scoped_calls.order_by("-started_at", "-pk").values_list("lead_id", "outcome_category"):
+        if lid not in latest_cat_per_lead:
+            latest_cat_per_lead[lid] = cat
+
+    cat_counts = {}
+    for cat in latest_cat_per_lead.values():
+        cat_counts[cat] = cat_counts.get(cat, 0) + 1
+
+    connected_cats = {
+        LeadCallFeedback.OutcomeCategory.INTERESTED,
+        LeadCallFeedback.OutcomeCategory.CALLBACK,
+        LeadCallFeedback.OutcomeCategory.CONNECTED,
+        LeadCallFeedback.OutcomeCategory.NOT_INTERESTED,
+        LeadCallFeedback.OutcomeCategory.ADMISSION,
+    }
+    connected_leads = sum(cat_counts.get(c, 0) for c in connected_cats)
+    connected_rate_pct = round((connected_leads / leads_called) * 100, 1) if leads_called else 0.0
+    interested_leads = cat_counts.get(LeadCallFeedback.OutcomeCategory.INTERESTED, 0) + cat_counts.get(LeadCallFeedback.OutcomeCategory.ADMISSION, 0)
+    pending_callbacks = scoped_calls.filter(callback_at__gte=timezone.now()).values("lead_id").distinct().count()
+
+    call_outcome_rows = []
+    for code, label, color in PARTNER_OUTCOME_CATEGORIES:
+        val = cat_counts.get(code, 0)
+        call_outcome_rows.append({
+            "code": code,
+            "label": label,
+            "color": color,
+            "value": val,
+            "percent": round((val / total) * 100, 1) if total else 0.0,
+        })
+    not_called_count = max(total - leads_called, 0)
+    call_outcome_rows.append({
+        "code": "NOT_CALLED",
+        "label": "Awaiting First Call",
+        "color": "#94a3b8",
+        "value": not_called_count,
+        "percent": round((not_called_count / total) * 100, 1) if total else 0.0,
+    })
+
+    recent_call_feedbacks = []
+    for fb in scoped_calls.order_by("-started_at", "-pk")[:10]:
+        recent_call_feedbacks.append({
+            "lead_id": fb.lead_id,
+            "student_name": fb.lead.full_name,
+            "outcome_label": fb.outcome_label,
+            "badge_tone": fb.badge_tone,
+            "duration_display": fb.duration_display,
+            "started_at": fb.started_at,
+            "callback_at": fb.callback_at,
+            "interested_course": fb.interested_course,
+            "feedback": fb.display_partner_feedback,
+        })
+
     active_status_rows = [r for r in rows if r["value"] > 0]
 
     return {
@@ -323,4 +425,14 @@ def partner_report(queryset, period="all"):
         "monthly_series": monthly_series,
         "top_courses": top_course_rows,
         "activity": activity,
+        "call_stats": {
+            "total_calls": total_calls,
+            "leads_called": leads_called,
+            "call_coverage_pct": call_coverage_pct,
+            "connected_rate_pct": connected_rate_pct,
+            "interested_leads": interested_leads,
+            "pending_callbacks": pending_callbacks,
+        },
+        "call_outcome_rows": call_outcome_rows,
+        "recent_call_feedbacks": recent_call_feedbacks,
     }

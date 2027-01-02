@@ -63,7 +63,23 @@ def lead_list(request, students=False):
         ),
     )
     page_size = form.cleaned_data.get("page_size") or 20
-    page = Paginator(optimized(queryset), page_size).get_page(request.GET.get("page"))
+    page = Paginator(optimized(queryset).select_related("vaani_sync"), page_size).get_page(request.GET.get("page"))
+    from apps.calls.models import LeadCallFeedback
+    page_ids = [item.pk for item in page.object_list]
+    latest_call_map = {}
+    call_count_map = {}
+    if page_ids:
+        for fb in LeadCallFeedback.objects.filter(lead_id__in=page_ids).order_by("-started_at", "-pk"):
+            call_count_map[fb.lead_id] = call_count_map.get(fb.lead_id, 0) + 1
+            if fb.lead_id not in latest_call_map:
+                latest_call_map[fb.lead_id] = fb
+    for item in page.object_list:
+        item.latest_call_feedback = latest_call_map.get(item.pk)
+        item.call_attempts_count = call_count_map.get(item.pk, 0)
+        try:
+            item.vaani_sync_obj = item.vaani_sync
+        except Exception:
+            item.vaani_sync_obj = None
     query = request.GET.copy()
     query.pop("page", None)
     export_query = query.copy()
@@ -168,6 +184,14 @@ def lead_detail(request, pk):
     overdue_followup_count = followups.filter(status=FollowUp.Status.SCHEDULED, scheduled_at__lt=now).count()
     applications = lead.applications.prefetch_related("history__changed_by")
     admissions = lead.admissions.prefetch_related("history__actor")
+    from django.conf import settings as django_settings
+    from apps.calls.models import LeadCallFeedback, VaaniLeadSync
+    call_feedbacks = list(
+        LeadCallFeedback.objects.filter(lead=lead)
+        .select_related("edited_by")
+        .order_by("-started_at", "-pk")[:50]
+    )
+    vaani_sync = VaaniLeadSync.objects.filter(lead=lead).first()
 
     activity = build_lead_activity(
         lead=lead,
@@ -185,6 +209,7 @@ def lead_detail(request, pk):
         followups=followups,
         applications=applications,
         admissions=admissions,
+        call_feedbacks=call_feedbacks,
     )
 
     return render(
@@ -221,6 +246,108 @@ def lead_detail(request, pk):
             "can_manage_lead": manageable_leads(request.user).filter(pk=lead.pk).exists(),
             "can_assign": can_assign(request.user),
             "can_archive": can_archive(request.user),
+            "is_admin": is_admin(request.user),
+            "vaani_sync": vaani_sync,
+            "call_feedbacks": call_feedbacks,
+            "vaani_sync_enabled": bool(getattr(django_settings, "VAANI_SYNC_ENABLED", False)),
+        },
+    )
+
+
+@login_required
+@require_http_methods(["POST"])
+def lead_vaani_retry(request, pk):
+    if not is_admin(request.user):
+        raise PermissionDenied("Only administrators can trigger Vaani CRM sync.")
+    lead = get_lead(request.user, pk)
+    from apps.calls.models import VaaniLeadSync
+    from apps.calls.sync import sync_single_lead
+
+    sync_row, _ = VaaniLeadSync.objects.get_or_create(lead=lead)
+    if sync_row.is_synced:
+        messages.info(request, f"This lead is already synced to Vaani (Lead #{sync_row.vaani_lead_id}).")
+        return redirect("leads:detail", pk=pk)
+
+    sync_row.sync_status = VaaniLeadSync.SyncStatus.PENDING
+    sync_row.next_retry_at = timezone.now()
+    sync_row.save(update_fields=["sync_status", "next_retry_at", "updated_at"])
+    ok = sync_single_lead(lead.pk)
+    sync_row.refresh_from_db()
+    if ok:
+        messages.success(request, f"Lead synced to Vaani CRM (Vaani Lead #{sync_row.vaani_lead_id}).")
+    else:
+        messages.error(request, f"Vaani sync failed: {sync_row.last_error or 'Connection error.'}")
+    return redirect("leads:detail", pk=pk)
+
+
+@login_required
+@require_http_methods(["POST"])
+def call_feedback_update(request, pk, feedback_id):
+    if not is_admin(request.user):
+        raise PermissionDenied("Only administrators can edit partner call feedback visibility.")
+    lead = get_lead(request.user, pk)
+    from apps.calls.models import LeadCallFeedback
+
+    feedback = get_object_or_404(LeadCallFeedback, pk=feedback_id, lead=lead)
+    action = (request.POST.get("mode") or "save").strip()
+    if action == "toggle_visibility":
+        feedback.is_visible_to_partner = not feedback.is_visible_to_partner
+        feedback.edited_by = request.user
+        feedback.save(update_fields=["is_visible_to_partner", "edited_by", "updated_at"])
+        state = "visible to partner" if feedback.is_visible_to_partner else "hidden from partner"
+        messages.success(request, f"Call feedback is now {state}.")
+    else:
+        partner_note = (request.POST.get("partner_feedback") or "").strip()[:5000]
+        visible = request.POST.get("is_visible_to_partner") == "on"
+        feedback.partner_feedback = partner_note
+        feedback.is_visible_to_partner = visible
+        feedback.edited_by = request.user
+        feedback.save(update_fields=["partner_feedback", "is_visible_to_partner", "edited_by", "updated_at"])
+        messages.success(request, "Partner-visible call feedback updated.")
+    return redirect("leads:detail", pk=pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def vaani_sync_monitor(request):
+    if not is_admin(request.user):
+        raise PermissionDenied("Only administrators can access the Vaani Sync Monitor.")
+    from django.conf import settings as django_settings
+    from apps.calls.models import LeadCallFeedback, VaaniLeadSync, VaaniWebhookEvent
+    from apps.calls.sync import sync_pending_leads
+
+    if request.method == "POST":
+        include_failed = request.POST.get("include_failed") == "1"
+        result = sync_pending_leads(limit=200, include_failed=include_failed)
+        messages.success(
+            request,
+            f"Vaani sync sweep completed: {result['synced']} synced, {result['failed']} failed (of {result['processed']} checked).",
+        )
+        return redirect("leads:vaani-sync")
+
+    sync_qs = VaaniLeadSync.objects.select_related("lead", "lead__partner")
+    stats = {
+        "total": sync_qs.count(),
+        "synced": sync_qs.filter(sync_status__in=[VaaniLeadSync.SyncStatus.SYNCED, VaaniLeadSync.SyncStatus.DUPLICATE_LINKED]).count(),
+        "pending": sync_qs.filter(sync_status=VaaniLeadSync.SyncStatus.PENDING).count(),
+        "failed": sync_qs.filter(sync_status=VaaniLeadSync.SyncStatus.FAILED).count(),
+        "total_calls": LeadCallFeedback.objects.count(),
+    }
+    recent_syncs = list(sync_qs.order_by("-updated_at", "-pk")[:30])
+    recent_events = list(VaaniWebhookEvent.objects.select_related("lead").order_by("-received_at", "-pk")[:25])
+
+    return render(
+        request,
+        "leads/vaani_sync_monitor.html",
+        {
+            "stats": stats,
+            "recent_syncs": recent_syncs,
+            "recent_events": recent_events,
+            "vaani_enabled": bool(getattr(django_settings, "VAANI_SYNC_ENABLED", False)),
+            "vaani_base_url": getattr(django_settings, "VAANI_API_BASE_URL", ""),
+            "vaani_source_code": getattr(django_settings, "VAANI_WEBSITE_SOURCE_CODE", ""),
+            "vaani_scope": getattr(django_settings, "VAANI_SYNC_SCOPE", "PARTNER_ONLY"),
+            "webhook_configured": bool(getattr(django_settings, "VAANI_WEBHOOK_SECRET", "")),
         },
     )
 

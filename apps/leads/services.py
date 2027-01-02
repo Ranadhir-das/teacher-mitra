@@ -126,6 +126,8 @@ def create_lead(actor, data, *, counsellor=None, team=None, tags=(), confirm_dup
     lead.tags.set(tags)
     LeadStatusHistory.objects.create(lead=lead, previous_status="", new_status=Lead.Status.NEW, changed_by=actor, note="Lead created.")
     record_assignment(lead, actor, counsellor, team, "Initial assignment.")
+    from apps.calls.sync import enqueue_lead_for_vaani_sync
+    enqueue_lead_for_vaani_sync(lead)
     return lead
 
 

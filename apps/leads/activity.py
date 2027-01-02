@@ -26,8 +26,32 @@ def build_lead_activity(
     followups,
     applications=(),
     admissions=(),
+    call_feedbacks=(),
 ):
     activities = []
+
+    # Vaani / Calling feedback
+    for call in call_feedbacks:
+        parts = [call.outcome_label]
+        if call.duration_seconds:
+            parts.append(call.duration_display)
+        if call.interested_course:
+            parts.append(f"Course: {call.interested_course}")
+        if call.callback_at:
+            parts.append(f"Callback: {timezone.localtime(call.callback_at).strftime('%d %b %Y, %H:%M')}")
+        if call.raw_notes:
+            parts.append(call.raw_notes[:300])
+        activities.append(
+            ActivityItem(
+                kind="CALL",
+                timestamp=call.started_at,
+                title=f"Vaani Call · {call.outcome_label}",
+                description=" — ".join(parts),
+                actor=call.caller_name or "Vaani Calling Team",
+                icon="📞",
+                object_id=call.pk,
+            )
+        )
 
     # Notes
     for note in notes:

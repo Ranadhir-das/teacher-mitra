@@ -151,6 +151,32 @@ class LeadFilterForm(forms.Form):
     city = forms.CharField(required=False, max_length=100)
     state = forms.CharField(required=False, max_length=100)
     activity = forms.ChoiceField(choices=[("active", "Active"), ("archived", "Archived"), ("all", "Active and archived")], required=False)
+    call_outcome = forms.ChoiceField(
+        choices=[
+            ("", "All call outcomes"),
+            ("NOT_CALLED", "Not called yet"),
+            ("INTERESTED", "Interested"),
+            ("CALLBACK", "Callback / Follow-up"),
+            ("CONNECTED", "Connected"),
+            ("NOT_CONNECTED", "No answer / Busy / Unreachable"),
+            ("NOT_INTERESTED", "Not interested / Closed"),
+            ("INVALID", "Wrong number"),
+            ("ADMISSION", "Admission confirmed"),
+        ],
+        required=False,
+        label="Call outcome",
+    )
+    vaani_sync = forms.ChoiceField(
+        choices=[
+            ("", "All Vaani sync"),
+            ("SYNCED", "Synced to Vaani"),
+            ("PENDING", "Pending sync"),
+            ("FAILED", "Sync failed"),
+            ("NOT_SYNCED", "Not queued"),
+        ],
+        required=False,
+        label="Vaani sync",
+    )
     sort = forms.ChoiceField(choices=[("newest", "Newest"), ("oldest", "Oldest"), ("name", "Name"), ("priority", "Priority"), ("updated", "Last updated")], required=False)
     page_size = forms.TypedChoiceField(choices=[(20, "20 per page"), (50, "50 per page"), (100, "100 per page")], coerce=int, required=False)
 

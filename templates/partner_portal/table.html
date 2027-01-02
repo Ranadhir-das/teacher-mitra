@@ -6,6 +6,7 @@
 <th>Phone / email</th>
 <th>Course requirement</th>
 <th>Progress</th>
+<th>Calling Update</th>
 <th>Priority</th>
 <th>Created</th>
 <th>Action</th>
@@ -20,6 +21,17 @@
 <span class="soft-badge">{{ lead.public_progress.label }}</span>
 </td>
 <td>
+{% if lead.latest_call_update %}
+<span class="soft-badge call-tone-{{ lead.latest_call_update.badge_tone }}">{{ lead.latest_call_update.outcome_label }}</span>
+<small class="d-block text-secondary mt-1">{{ lead.partner_call_count }} call{{ lead.partner_call_count|pluralize }}{% if lead.latest_call_update.callback_at %} · Callback {{ lead.latest_call_update.callback_at|date:'d M, H:i' }}{% endif %}</small>
+{% if lead.latest_call_update.feedback %}
+<small class="d-block text-secondary text-truncate" style="max-width: 210px;" title="{{ lead.latest_call_update.feedback }}">{{ lead.latest_call_update.feedback }}</small>
+{% endif %}
+{% else %}
+<span class="text-secondary small">Awaiting call</span>
+{% endif %}
+</td>
+<td>
 <span class="priority-badge priority-{{ lead.priority|lower }}">{{ lead.get_priority_display }}</span>
 </td>
 <td>{{ lead.created_at|date:'d M Y' }}</td>
@@ -27,7 +39,7 @@
 <a href="{% url 'partner-portal:detail' lead.pk %}">View &rarr;</a>
 </td>
 </tr>{% empty %}<tr>
-<td colspan="7">
+<td colspan="8">
 <div class="empty-state">
 <h3>No referrals to show yet</h3>
 <p>Submit your first student lead or try another filter.</p>

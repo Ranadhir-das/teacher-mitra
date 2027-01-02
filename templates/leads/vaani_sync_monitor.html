@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Vaani CRM Sync Monitor{% endblock %}
+{% block content %}
+<div class="page-heading page-heading-compact">
+  <div>
+    <nav aria-label="Breadcrumb" class="crm-breadcrumb">
+      <a href="{% url 'dashboard:index' %}">Workspace</a> <span aria-hidden="true">/</span>
+      <a href="{% url 'leads:list' %}">Leads</a> <span aria-hidden="true">/</span>
+      <span>Vaani Sync Monitor</span>
+    </nav>
+    <h1>Vaani CRM Sync Monitor</h1>
+    <p>Monitor two-way lead synchronization and incoming call outcomes from Vaani ({{ vaani_base_url }}).</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="include_failed" value="0">
+      <button type="submit" class="btn btn-outline-primary btn-sm">Sync Pending Now</button>
+    </form>
+    <form method="post" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="include_failed" value="1">
+      <button type="submit" class="btn btn-primary btn-sm">Retry Pending &amp; Failed</button>
+    </form>
+  </div>
+</div>
+
+<section class="panel mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <strong>Integration Status:</strong>
+      {% if vaani_enabled %}
+        <span class="soft-badge call-tone-emerald">Enabled</span>
+      {% else %}
+        <span class="soft-badge neutral">Disabled in settings</span>
+      {% endif %}
+      &middot; <strong>Source:</strong> <code>{{ vaani_source_code }}</code>
+      &middot; <strong>Scope:</strong> <code>{{ vaani_scope }}</code>
+      &middot; <strong>Webhook Secret:</strong> {% if webhook_configured %}<span class="text-success">Configured</span>{% else %}<span class="text-danger">Not set</span>{% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-3 small">
+      <span><strong>{{ stats.synced }}</strong> Synced</span>
+      <span><strong>{{ stats.pending }}</strong> Pending</span>
+      <span><strong>{{ stats.failed }}</strong> Failed</span>
+      <span><strong>{{ stats.total_calls }}</strong> Call Logs Received</span>
+    </div>
+  </div>
+</section>
+
+<section class="panel mb-4">
+  <div class="section-heading mb-3">
+    <h2>Recent Lead Syncs</h2>
+    <span>Latest 30 leads queued for Vaani CRM</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Lead</th>
+          <th>Partner</th>
+          <th>Sync Status</th>
+          <th>Vaani Lead ID</th>
+          <th>Vaani Caller</th>
+          <th>Vaani Status</th>
+          <th>Attempts</th>
+          <th>Last Error</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in recent_syncs %}
+        <tr>
+          <td><a href="{% url 'leads:detail' row.lead_id %}">{{ row.lead.full_name }}</a><small class="d-block text-secondary">{{ row.lead.phone }}</small></td>
+          <td>{{ row.lead.partner.business_name|default:'Direct' }}</td>
+          <td>
+            {% if row.is_synced %}
+              <span class="soft-badge call-tone-emerald">{{ row.get_sync_status_display }}</span>
+            {% elif row.sync_status == 'FAILED' %}
+              <span class="soft-badge call-tone-rose">Failed</span>
+            {% else %}
+              <span class="soft-badge call-tone-amber">{{ row.get_sync_status_display }}</span>
+            {% endif %}
+          </td>
+          <td>{% if row.vaani_lead_id %}#{{ row.vaani_lead_id }}{% else %}—{% endif %}</td>
+          <td>{{ row.vaani_assigned_caller|default:'Unassigned' }}</td>
+          <td>{{ row.vaani_status_label|default:row.vaani_status|default:'—' }}</td>
+          <td>{{ row.attempt_count }}</td>
+          <td><small class="text-secondary">{{ row.last_error|truncatechars:80|default:'OK' }}</small></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-secondary py-4">No leads queued for Vaani sync yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="section-heading mb-3">
+    <h2>Recent Incoming Vaani Webhooks</h2>
+    <span>Verified HMAC-SHA256 feedback events</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Received</th>
+          <th>Event</th>
+          <th>Lead</th>
+          <th>Vaani ID</th>
+          <th>Result</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in recent_events %}
+        <tr>
+          <td class="text-nowrap">{{ ev.received_at|date:'d M Y, H:i' }}</td>
+          <td><code>{{ ev.event_type }}</code></td>
+          <td>{% if ev.lead_id %}<a href="{% url 'leads:detail' ev.lead_id %}">Lead #{{ ev.lead_id }}</a>{% else %}—{% endif %}</td>
+          <td>{% if ev.vaani_lead_id %}#{{ ev.vaani_lead_id }}{% else %}—{% endif %}</td>
+          <td><span class="soft-badge {% if ev.processed_status == 'PROCESSED' %}call-tone-emerald{% elif ev.processed_status == 'FAILED' %}call-tone-rose{% else %}neutral{% endif %}">{{ ev.get_processed_status_display }}</span></td>
+          <td><small class="text-secondary">{{ ev.error_message|default:'Processed' }}</small></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">No Vaani webhook events received yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

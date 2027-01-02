@@ -118,6 +118,21 @@ class PartnerFilterForm(forms.Form):
 class PortalLeadFilterForm(forms.Form):
     search = forms.CharField(required=False, max_length=200)
     status = forms.ChoiceField(choices=[("", "All progress"), *[(key, value[0]) for key, value in PUBLIC_STATUSES.items()]], required=False)
+    call_outcome = forms.ChoiceField(
+        choices=[
+            ("", "All call outcomes"),
+            ("NOT_CALLED", "Awaiting first call"),
+            ("INTERESTED", "Interested"),
+            ("CALLBACK", "Callback scheduled"),
+            ("CONNECTED", "Connected"),
+            ("NOT_CONNECTED", "No answer / Unreachable"),
+            ("NOT_INTERESTED", "Not interested"),
+            ("INVALID", "Wrong number"),
+            ("ADMISSION", "Admission confirmed"),
+        ],
+        required=False,
+        label="Call outcome",
+    )
     sort = forms.ChoiceField(choices=[("newest", "Newest"), ("oldest", "Oldest"), ("name", "Student name"), ("updated", "Last updated")], required=False)
 
 

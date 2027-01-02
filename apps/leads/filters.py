@@ -36,6 +36,27 @@ def filter_leads(queryset, params, actor):
     activity = data.get("activity") or "active"
     if activity != "all":
         queryset = queryset.filter(is_active=activity == "active")
+    call_outcome = data.get("call_outcome")
+    if call_outcome == "NOT_CALLED":
+        queryset = queryset.filter(call_feedbacks__isnull=True)
+    elif call_outcome:
+        from django.db.models import OuterRef, Subquery
+        from apps.calls.models import LeadCallFeedback
+        latest_cat = Subquery(
+            LeadCallFeedback.objects.filter(lead_id=OuterRef("pk"))
+            .order_by("-started_at", "-pk")
+            .values("outcome_category")[:1]
+        )
+        queryset = queryset.annotate(_latest_call_cat=latest_cat).filter(_latest_call_cat=call_outcome)
+    vaani_sync = data.get("vaani_sync")
+    if vaani_sync == "SYNCED":
+        queryset = queryset.filter(vaani_sync__sync_status__in=["SYNCED", "DUPLICATE_LINKED"])
+    elif vaani_sync == "PENDING":
+        queryset = queryset.filter(vaani_sync__sync_status="PENDING")
+    elif vaani_sync == "FAILED":
+        queryset = queryset.filter(vaani_sync__sync_status="FAILED")
+    elif vaani_sync == "NOT_SYNCED":
+        queryset = queryset.filter(vaani_sync__isnull=True)
     ordering = {"newest": "-created_at", "oldest": "created_at", "name": "full_name", "updated": "-updated_at"}
     if data.get("sort") == "priority":
         queryset = queryset.annotate(priority_order=Case(

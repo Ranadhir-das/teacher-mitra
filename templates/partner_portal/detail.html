@@ -26,6 +26,42 @@
     <dd>{{ value|default_if_none:'Not provided'|default:'Not provided'|linebreaksbr }}</dd>
   </div>{% endfor %}</dl>
 </section>
+<section class="panel mt-4" id="call-feedback" aria-labelledby="call-feedback-heading">
+  <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-2">
+    <div>
+      <h2 id="call-feedback-heading" class="mb-1">Calling Feedback &amp; Counselling Updates</h2>
+      <p class="text-secondary mb-0">Live outcomes and notes shared by our counselling &amp; calling team.</p>
+    </div>
+    {% if call_updates %}
+    <span class="soft-badge">{{ call_updates|length }} update{{ call_updates|length|pluralize }}</span>
+    {% endif %}
+  </div>
+  {% if call_updates %}
+  <div class="timeline mt-3">
+    {% for item in call_updates %}
+    <article>
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="soft-badge call-tone-{{ item.badge_tone }}">{{ item.outcome_label }}</span>
+          {% if item.duration_display %}<small class="text-secondary">Duration: {{ item.duration_display }}</small>{% endif %}
+          {% if item.interested_course %}<span class="soft-badge neutral">Course: {{ item.interested_course }}</span>{% endif %}
+          <small class="text-secondary">&middot; Counselling Team</small>
+        </div>
+        <small class="text-secondary"><time datetime="{{ item.started_at|date:'c' }}">{{ item.started_at|date:'d M Y, H:i' }}</time></small>
+      </div>
+      {% if item.callback_at %}
+      <p class="small mb-1 mt-2"><strong>Next Callback Scheduled:</strong> {{ item.callback_at|date:'d M Y, H:i' }}</p>
+      {% endif %}
+      {% if item.feedback %}
+      <p class="mb-0 mt-2">{{ item.feedback|linebreaksbr }}</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-secondary mt-3 mb-0">Your referral has been received by our calling team and is awaiting its first call update.</p>
+  {% endif %}
+</section>
 <section class="panel mt-4" id="student-logs" aria-labelledby="student-logs-heading">
   <h2 id="student-logs-heading">Student logs</h2>
   <p class="text-secondary">Submission and progress history, newest first.</p>

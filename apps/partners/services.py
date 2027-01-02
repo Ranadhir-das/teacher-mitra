@@ -227,6 +227,8 @@ def submit_lead(actor, data, *, confirm_duplicate=False):
         raise DuplicateLeadError(safe_duplicates(partner, matches))
     lead.save()
     LeadStatusHistory.objects.create(lead=lead, previous_status="", new_status=Lead.Status.NEW, changed_by=actor, note="Partner submission.")
+    from apps.calls.sync import enqueue_lead_for_vaani_sync
+    enqueue_lead_for_vaani_sync(lead)
     return lead
 
 

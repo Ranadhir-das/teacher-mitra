@@ -11,6 +11,96 @@
 </div>
 <div class="lead-quick-actions mb-4">{% if lead.is_active and can_manage_lead %}<a class="btn btn-primary" href="{% url 'leads:edit' lead.pk %}">Edit lead</a>{% if can_assign %}<a class="btn btn-outline-secondary" href="{% url 'leads:action' lead.pk 'assign' %}">Assign</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'leads:action' lead.pk 'status' %}">Change status</a>
 <a class="btn btn-outline-secondary" href="{% url 'leads:action' lead.pk 'note' %}">Add note</a>{% endif %}{% if can_archive and can_manage_lead %}<a class="btn btn-outline-secondary" href="{% url 'leads:action' lead.pk 'archive' %}">{% if lead.is_active and can_manage_lead %}Archive{% else %}Restore{% endif %}</a>{% endif %}</div>
+<section class="panel mb-4" id="vaani-calling">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+    <div>
+      <span class="eyebrow">VAANI CALLING INTEGRATION</span>
+      <h2 class="mb-1">Calling &amp; Caller Feedback</h2>
+      <p class="text-muted mb-0">
+        {% if vaani_sync and vaani_sync.is_synced %}
+          Synced with Vaani CRM (Lead #{{ vaani_sync.vaani_lead_id }}){% if vaani_sync.vaani_assigned_caller %} &middot; Assigned caller: <strong>{{ vaani_sync.vaani_assigned_caller }}</strong>{% else %} &middot; Awaiting caller assignment in Vaani{% endif %}.
+        {% elif vaani_sync and vaani_sync.sync_status == 'FAILED' %}
+          Vaani sync failed ({{ vaani_sync.last_error|truncatechars:140 }}).
+        {% elif vaani_sync and vaani_sync.sync_status == 'PENDING' %}
+          Queued for sync to Vaani CRM.
+        {% else %}
+          Not synced to Vaani CRM yet.
+        {% endif %}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if vaani_sync and vaani_sync.is_synced %}
+      <span class="soft-badge call-tone-emerald">Vaani #{{ vaani_sync.vaani_lead_id }}</span>
+      {% elif vaani_sync and vaani_sync.sync_status == 'FAILED' %}
+      <span class="soft-badge call-tone-rose">Sync Failed</span>
+      {% elif vaani_sync and vaani_sync.sync_status == 'PENDING' %}
+      <span class="soft-badge call-tone-amber">Sync Pending</span>
+      {% endif %}
+      {% if is_admin and vaani_sync_enabled and not vaani_sync.is_synced %}
+      <form method="post" action="{% url 'leads:vaani-retry' lead.pk %}" class="d-inline">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-primary" type="submit">{% if vaani_sync %}Retry Vaani Sync{% else %}Push to Vaani{% endif %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if call_feedbacks %}
+  <div class="timeline">
+    {% for fb in call_feedbacks %}
+    <article>
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="soft-badge call-tone-{{ fb.badge_tone }}">{{ fb.outcome_label }}</span>
+          {% if fb.duration_seconds %}<small class="text-secondary">Duration: {{ fb.duration_display }}</small>{% endif %}
+          {% if fb.caller_name %}<small class="text-secondary">Caller: <strong>{{ fb.caller_name }}</strong></small>{% endif %}
+          {% if fb.interested_course %}<span class="soft-badge neutral">Course: {{ fb.interested_course }}</span>{% endif %}
+          {% if fb.is_visible_to_partner %}
+            <span class="soft-badge call-tone-sky">Visible to Partner</span>
+          {% else %}
+            <span class="soft-badge neutral">Hidden from Partner</span>
+          {% endif %}
+        </div>
+        <small class="text-secondary">{{ fb.started_at|date:'d M Y, H:i' }}</small>
+      </div>
+
+      {% if fb.callback_at %}
+      <p class="small mb-1 mt-2"><strong>Scheduled Callback:</strong> {{ fb.callback_at|date:'d M Y, H:i' }}</p>
+      {% endif %}
+
+      {% if fb.raw_notes %}
+      <p class="mb-1 mt-2"><strong>Caller Notes:</strong> {{ fb.raw_notes|linebreaksbr }}</p>
+      {% endif %}
+      {% if fb.partner_feedback and fb.partner_feedback != fb.raw_notes %}
+      <p class="small text-secondary mb-1"><strong>Partner-Visible Override:</strong> {{ fb.partner_feedback|linebreaksbr }}</p>
+      {% endif %}
+
+      {% if is_admin %}
+      <details class="mt-2">
+        <summary class="small text-primary" style="cursor:pointer;">Manage partner visibility / edit partner note</summary>
+        <form method="post" action="{% url 'leads:call-feedback-update' lead.pk fb.pk %}" class="mt-2 p-3 rounded border">
+          {% csrf_token %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold" for="pf-{{ fb.pk }}">Partner-visible feedback</label>
+            <textarea id="pf-{{ fb.pk }}" name="partner_feedback" rows="2" class="form-control form-control-sm">{{ fb.partner_feedback|default:fb.raw_notes }}</textarea>
+          </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <label class="form-check-label small d-flex align-items-center gap-2">
+              <input type="checkbox" class="form-check-input mt-0" name="is_visible_to_partner" {% if fb.is_visible_to_partner %}checked{% endif %}>
+              <span>Show this call update in Partner Portal</span>
+            </label>
+            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+          </div>
+        </form>
+      </details>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-secondary mb-0">No call feedback synced from Vaani yet. Once assigned and called in the Vaani Caller App, outcomes and feedback appear here automatically.</p>
+  {% endif %}
+</section>
 <section class="panel mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
